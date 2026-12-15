@@ -14,6 +14,7 @@ type MarketPulseProps={
   sampleFavorites?:boolean;
   selected:string;
   book: { bid?:unknown; ask?:unknown; mark?:unknown; funding?:unknown };
+  href:(path:string)=>string;
   open:(e:MouseEvent,path:string)=>void;
 };
 const cover=[
@@ -65,12 +66,12 @@ export function MarketPulse(props:MarketPulseProps){
         <p>{s.index()===6&&props.sampleFavorites?"Przykładowa lista":s.index()===7?props.selected:meta().hint}</p>
         <Show when={s.index()<2}>
           <div class="pulse-number">{fmt(ticker()?.price)} <small>USDT</small><Show when={path()}><svg viewBox="0 0 84 28" aria-hidden="true"><path d={path()} fill="none" stroke="currentColor" stroke-width="2"/></svg></Show></div>
-          <ActionLink class="pulse-link" href={marketPath(s.index()===0?"BTCUSDT":"ETHUSDT")} onClick={e=>props.open(e,marketPath(s.index()===0?"BTCUSDT":"ETHUSDT"))}>
+          <ActionLink class="pulse-link" href={props.href(marketPath(s.index()===0?"BTCUSDT":"ETHUSDT"))} onClick={e=>props.open(e,marketPath(s.index()===0?"BTCUSDT":"ETHUSDT"))}>
             Zobacz wykres <b class={color(ticker()?.change)}>{pct(ticker()?.change)}</b>
           </ActionLink>
         </Show>
         <Show when={[2,3,4,6].includes(s.index())}>
-          <ul class="pulse-rows"><For each={leaders()} fallback={<li><span>{data().count?"Brak pasujących notowań":"Czekam na notowania"}</span></li>}>{q=><li><a href={marketPath(q.symbol)} onClick={e=>props.open(e,marketPath(q.symbol))}>{q.symbol}</a><b class={s.index()===4?"":color(q.change)}>{s.index()===4?fmt(q.quoteVolume,0):pct(q.change)}</b></li>}</For></ul>
+          <ul class="pulse-rows"><For each={leaders()} fallback={<li><span>{data().count?"Brak pasujących notowań":"Czekam na notowania"}</span></li>}>{q=><li><a href={props.href(marketPath(q.symbol))} onClick={e=>props.open(e,marketPath(q.symbol))}>{q.symbol}</a><b class={s.index()===4?"":color(q.change)}>{s.index()===4?fmt(q.quoteVolume,0):pct(q.change)}</b></li>}</For></ul>
         </Show>
         <Show when={s.index()===5}>
           <ul class="pulse-rows"><li><span>Rośnie</span><b class="positive">{data().count?data().rising:"—"}</b></li><li><span>Spada</span><b class="negative">{data().count?data().falling:"—"}</b></li><li><span>Bez zmian</span><b>{data().count?data().flat:"—"}</b></li></ul>
