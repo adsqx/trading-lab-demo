@@ -1,0 +1,377 @@
+.shell button.layout-variant-button {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;
+  padding:0 10px;border-radius:999px;border:1px solid var(--border);
+  background:var(--fade);color:var(--ink);font-size:.77rem;font-weight:650;white-space:nowrap;width:auto;
+}
+.shell button.layout-variant-button[aria-pressed="true"] {background:var(--focus);}
+.shell.public-demo .public-top-actions {align-items:center;}
+.shell .layout-variant-button svg {flex:none;}
+@media (max-width:620px) {
+  .mobile-search-trigger span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+}
+
+/* A scrolling sheet keeps its rounded clipping once the top of the sheet
+   reaches the top of the scrollport, instead of exposing a square cut. */
+@media(max-width:620px) {
+  .shell[data-ui-layout="obecny"]:not(:where([data-layout-surface="edge-to-edge"])):is([data-route="home"],[data-route="markets"]) > :where(.workspace-page-frame) > :where(.desktop-content-window) > .layout:not(.bottom-sheet) {
+    border-radius:var(--dock-radius,0px) var(--dock-radius,0px) 0 0;
+  }
+  .shell[data-ui-layout="obecny"]:not(:where([data-layout-surface="edge-to-edge"]))[data-theme="light"]:is([data-route="home"],[data-route="markets"]) {
+    --directory-surface:#fafbf9;
+    --directory-line:#d5d9d4;
+  }
+  .shell[data-ui-layout="obecny"]:not(:where([data-layout-surface="edge-to-edge"]))[data-theme="light"][data-route="home"] {
+    background:#e4e6eb;
+  }
+  .shell[data-ui-layout="obecny"]:not(:where([data-layout-surface="edge-to-edge"])) :is(.markets-directory-panel) ,
+  .shell[data-ui-layout="obecny"]:not(:where([data-layout-surface="edge-to-edge"]))[data-route="home"] .layout>.content {
+    box-shadow:0 -1px 0 color-mix(in srgb,var(--ink) 10%,transparent);
+  }
+}
+
+/* A neutral edge wash on the large light sheet only. Keep the existing
+   surface as the base and let both washes fade before they reach the middle. */
+.shell[data-theme="light"]:is([data-route="home"],[data-route="markets"],[data-route="chat"],[data-route="orders"],[data-route="instrument"],[data-route="analytics"]) {
+  --directory-edge-wash:
+    linear-gradient(132deg, rgb(255 255 255 / 0) 23%, rgb(255 255 255 / .18) 35%,
+      rgb(255 255 255 / .84) 48%, rgb(255 255 255 / .73) 54%, rgb(255 255 255 / .26) 65%, rgb(255 255 255 / 0) 80%),
+    radial-gradient(ellipse at 2% 0%, rgb(255 255 255 / .54), transparent 49%),
+    radial-gradient(ellipse at 100% 16%, rgb(0 0 0 / .032), transparent 51%);
+}
+@media(min-width:621px) {
+  .shell[data-ui-layout="obecny"]:not(:where([data-layout-surface="edge-to-edge"]))[data-theme="light"]:is([data-route="home"],[data-route="markets"]) > :where(.workspace-page-frame) > :where(.desktop-content-window) > .layout:not(.bottom-sheet)::before {
+    background-image:var(--directory-edge-wash);
+    background-size:100% min(520px,100%);
+    background-repeat:no-repeat;
+  }
+}
+@media(max-width:620px) {
+  .shell[data-ui-layout="obecny"]:not(:where([data-layout-surface="edge-to-edge"]))[data-theme="light"][data-route="markets"] .markets-directory-panel,
+  .shell[data-ui-layout="obecny"]:not(:where([data-layout-surface="edge-to-edge"]))[data-theme="light"][data-route="home"] .layout > .content {
+    background-image:var(--directory-edge-wash);
+    background-size:100% min(420px,100%);
+    background-repeat:no-repeat;
+  }
+}
+
+/* The support pages use the same AppShell, page heading and large sheet.
+   On phones their heading stays inside the raised, existing content panel. */
+@media(min-width:621px) {
+  .shell[data-ui-layout="obecny"]:is([data-route="chat"],[data-route="orders"],[data-route="instrument"],[data-route="analytics"]) {
+    isolation:isolate;
+    --directory-radius:32px;
+    --directory-surface:#141416;
+    --directory-line:#303034;
+    --directory-hero-h:clamp(169.4px,16.8vw,248.5px);
+    --directory-pad:clamp(15px,2.4vw,36px);
+  }
+  .shell[data-ui-layout="obecny"][data-theme="light"]:is([data-route="chat"],[data-route="orders"],[data-route="instrument"],[data-route="analytics"]) {
+    --directory-surface:#f1f2ef;
+    --directory-line:#d8dcd7;
+  }
+  .shell[data-ui-layout="obecny"]:is([data-route="chat"],[data-route="orders"],[data-route="instrument"],[data-route="analytics"]) > :is(.topbar,.top-quick-nav) {background:transparent;}
+  .shell[data-ui-layout="obecny"]:is([data-route="chat"],[data-route="orders"],[data-route="instrument"],[data-route="analytics"]) > :where(.workspace-page-frame) > :where(.desktop-content-window) > .layout:not(.bottom-sheet) {
+    position:relative;isolation:isolate;padding:0 0 22px;
+    row-gap:0;grid-template-rows:auto minmax(0,1fr);
+  }
+  .shell[data-ui-layout="obecny"]:is([data-route="chat"],[data-route="orders"],[data-route="instrument"],[data-route="analytics"]) > :where(.workspace-page-frame) > :where(.desktop-content-window) > .layout:not(.bottom-sheet)::before {
+    content:"";z-index:-1;position:absolute;inset:var(--directory-hero-h) 0 0;
+    border-radius:var(--directory-radius);background:var(--directory-surface);
+    border:1px solid var(--directory-line);pointer-events:none;
+  }
+  .shell[data-ui-layout="obecny"]:is([data-route="chat"],[data-route="orders"],[data-route="instrument"],[data-route="analytics"]) > :where(.workspace-page-frame) > :where(.desktop-content-window) > .layout > .home-hero {
+    grid-area:1/1/2/-1;align-items:start;
+  }
+  .shell[data-ui-layout="obecny"]:is([data-route="chat"],[data-route="orders"],[data-route="instrument"],[data-route="analytics"]) .home-hero-original {
+    margin-inline:var(--directory-pad);width:auto;flex:1;
+  }
+  .shell[data-ui-layout="obecny"]:is([data-route="chat"],[data-route="orders"],[data-route="instrument"],[data-route="analytics"]) .home-hero-original > .workspace-route-intro {
+    width:auto;background:transparent;border:0;
+  }
+  .shell[data-ui-layout="obecny"]:is([data-route="chat"],[data-route="orders"],[data-route="instrument"],[data-route="analytics"]) > :where(.workspace-page-frame) > :where(.desktop-content-window) > .layout > .sidebar {
+    grid-row:2;margin-top:22px;padding-left:16px;
+  }
+  .shell[data-ui-layout="obecny"]:is([data-route="chat"],[data-route="orders"],[data-route="instrument"],[data-route="analytics"]) > :where(.workspace-page-frame) > :where(.desktop-content-window) > .layout > :is(.right,.public-demo-content) {
+    grid-row:2;padding:22px var(--directory-pad) 0;
+  }
+  .shell[data-ui-layout="obecny"][data-theme="light"]:is([data-route="chat"],[data-route="orders"],[data-route="instrument"],[data-route="analytics"]) > :where(.workspace-page-frame) > :where(.desktop-content-window) > .layout:not(.bottom-sheet)::before {
+    background-image:var(--directory-edge-wash);
+    background-size:100% min(520px,100%);background-repeat:no-repeat;
+  }
+}
+@media(max-width:620px) {
+  .shell:is([data-route="chat"],[data-route="orders"],[data-route="instrument"],[data-route="analytics"]) .workspace-route-intro h1 {
+    font-size:27px;font-weight:720;letter-spacing:-.055em;line-height:1.04;
+  }
+}
+
+.instrument-back-link {display:inline-flex;align-items:center;min-height:32px;margin-top:5px;font-size:.81rem;color:var(--ink);}
+.instrument-mobile-contract {margin:8px 0;color:var(--muted);font-size:.77rem;}
+.orders-host {width:100%;min-width:0;}
+@media(min-width:621px) {
+  .shell[data-ui-layout="obecny"][data-route="instrument"]:not(.public-demo) > :where(.workspace-page-frame) > :where(.desktop-content-window) > .layout > .content {grid-row:2;padding:22px 0 0;}
+  .shell[data-ui-layout="obecny"][data-route="instrument"]:not(.public-demo) > :where(.workspace-page-frame) > :where(.desktop-content-window) > .layout > .right {grid-row:2;padding:22px 15px 0 0;}
+}
+@media(min-width:621px) and (max-width:1050px) {
+  .shell[data-ui-layout="obecny"][data-route="instrument"]:not(.public-demo) > :where(.workspace-page-frame) > :where(.desktop-content-window) > .layout:not(.bottom-sheet) {grid-template-rows:auto auto 1fr;}
+  .shell[data-ui-layout="obecny"][data-route="instrument"]:not(.public-demo) > :where(.workspace-page-frame) > :where(.desktop-content-window) > .layout > .right {grid-row:3;padding:15px var(--directory-pad) 0 0;}
+  .shell[data-ui-layout="obecny"][data-route="instrument"]:not(.public-demo) > :where(.workspace-page-frame) > :where(.desktop-content-window) > .layout > .content {padding-right:var(--directory-pad);}
+}
+
+.desktop-sheet-layer {display:none;}
+@media (min-width:621px) {
+  .shell:is([data-route="home"],[data-route="markets"],[data-route="chat"],[data-route="orders"],[data-route="instrument"],[data-route="analytics"]) > :where(.workspace-page-frame) > :where(.desktop-content-window) > .layout:not(.bottom-sheet)::before {content:none;}
+  .shell:is([data-route="home"],[data-route="markets"],[data-route="chat"],[data-route="orders"],[data-route="instrument"],[data-route="analytics"]) .desktop-sheet-layer {
+    display:block;position:absolute;inset:var(--directory-hero-h) 0 0;
+    pointer-events:none;z-index:-1;
+  }
+  .desktop-sheet-surface {
+    position:sticky;top:var(--desktop-primary-height,60px);
+    height:min(100%,calc(100dvh - var(--desktop-primary-height,60px)));
+    border-radius:var(--directory-radius);
+    background-color:var(--directory-surface);
+    background-image:var(--directory-edge-wash,none);
+    background-size:100% min(520px,100%);background-repeat:no-repeat;
+    border:1px solid var(--directory-line);
+  }
+}
+
+@media (min-width:621px) and (max-width:900px) {
+  .shell[data-ui-layout="obecny"] {--desktop-primary-height:54px;}
+}
+
+.workspace-page-frame {display:contents;}
+@media (min-width:621px) {
+  .shell:is([data-route="home"],[data-route="markets"],[data-route="chat"],[data-route="orders"],[data-route="instrument"],[data-route="analytics"]) > .workspace-page-frame {
+    display:block;position:relative;isolation:isolate;
+    width:calc(100% - var(--desk-edge) - var(--desk-edge));margin-inline:auto;
+  }
+  .shell[data-ui-layout="obecny"] > .workspace-page-frame > .layout:not(.bottom-sheet) {
+    width:100%;margin-inline:0;
+  }
+  .desktop-sheet-surface {overflow:clip;}
+}
+
+.desktop-content-window {display:contents;}
+@keyframes desktop-sheet-content-travel {
+  from {transform:translateY(0);}
+  to {transform:translateY(calc(-1 * var(--desktop-sheet-travel,0px)));}
+}
+@keyframes desktop-sheet-corner {
+  from {border-radius:0;}
+  to {border-radius:var(--directory-radius) var(--directory-radius) 0 0;}
+}
+@keyframes desktop-sidebar-countertravel {
+  from {transform:translateY(0);}
+  to {transform:translateY(var(--desktop-sheet-side-travel,0px));}
+}
+@media (min-width:621px) {
+  .shell > .workspace-page-frame[data-native-dock] {
+    min-height:var(--desktop-sheet-height);
+  }
+  .workspace-page-frame[data-native-dock] > .desktop-content-window {
+    display:block;position:sticky;top:var(--desktop-primary-height,60px);
+    height:var(--desktop-sheet-viewport-height);overflow:hidden;
+    /* Prevent focus or wheel input from making the window a second scroller. */
+    overflow:clip;
+    animation:desktop-sheet-corner 1ms steps(1,end) both;
+    animation-timeline:scroll(root block);
+    animation-range:calc(var(--desktop-sheet-round) - 1px) var(--desktop-sheet-round);
+  }
+  .workspace-page-frame[data-native-dock] > .desktop-content-window > .layout {
+    animation:desktop-sheet-content-travel 1ms linear both;
+    animation-timeline:scroll(root block);
+    animation-range:var(--desktop-sheet-start) var(--desktop-sheet-end);
+  }
+  .workspace-page-frame[data-native-dock] > .desktop-content-window > .layout > .sidebar {
+    position:relative;top:auto;
+    animation:desktop-sidebar-countertravel 1ms linear both;
+    animation-timeline:scroll(root block);
+    animation-range:var(--desktop-sheet-side-start) var(--desktop-sheet-end);
+  }
+}
+
+/* The earlier desktop layout keeps its original heading and grid. The
+   rounded sheet starts immediately below the non-sticky tab row. */
+@media (min-width:621px) {
+  .shell[data-ui-layout="wczesniejszy"] {
+    --directory-radius:32px;
+    --directory-hero-h:0px;
+    --directory-surface:#141416;
+    --directory-line:#303034;
+  }
+  .shell[data-ui-layout="wczesniejszy"][data-theme="light"] {
+    --directory-surface:#f1f2ef;
+    --directory-line:#d8dcd7;
+  }
+  .shell[data-ui-layout="wczesniejszy"] > .workspace-page-frame > :where(.desktop-content-window) > .layout:not(.bottom-sheet) {
+    width:100%;margin-inline:0;padding-inline:var(--desk-edge);
+  }
+  .shell[data-ui-layout="wczesniejszy"] .desktop-sheet-surface,
+  .shell[data-ui-layout="wczesniejszy"] > .workspace-page-frame[data-native-dock] > .desktop-content-window {
+    border-radius:var(--directory-radius) var(--directory-radius) 0 0;
+  }
+  .shell[data-ui-layout="wczesniejszy"] > .workspace-page-frame[data-native-dock] > .desktop-content-window {
+    animation:none;
+  }
+}
+
+/* One viewport-sized backdrop in earlier desktop mode. No extra hero space. */
+@media(min-width:621px) {
+  .shell[data-ui-layout="wczesniejszy"] {isolation:isolate;}
+  .shell[data-ui-layout="wczesniejszy"] > :is(.topbar,.top-quick-nav) {background:transparent;}
+}
+
+/* Only the outer desktop workspace changes width. Keep its radius, inner grid and mobile spacing. */
+.shell .layout-width-button {display:none;}
+@media (min-width:621px) {
+  .shell .top-actions button.layout-width-button {
+    display:inline-grid;place-items:center;min-height:34px;min-width:34px;padding:0;
+  }
+  .shell .top-actions .layout-width-button[aria-pressed="true"] {background:var(--focus);color:var(--accent);}
+  .shell .top-actions .layout-width-button:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+  .shell[data-desktop-width="full"]:is([data-route="home"],[data-route="markets"],[data-route="chat"],[data-route="orders"],[data-route="instrument"],[data-route="analytics"]) > .workspace-page-frame {
+    width:100%;margin-inline:0;
+  }
+  .shell[data-desktop-width="full"] > .workspace-page-frame > :where(.desktop-content-window) > .layout:not(.bottom-sheet) {width:100%;margin-inline:0;}
+}
+
+/* The third comparison on desktop: let the original shaded surface fill the
+   viewport while keeping the existing content flow and fixed navigation. */
+.shell .desktop-layout-picker {display:none;}
+@media (min-width:621px) {
+  .shell .desktop-layout-picker {display:inline-flex;gap:3px;align-items:center;}
+  .shell .desktop-layout-picker .layout-variant-button {padding-inline:clamp(6px,1vw,10px);}
+  .shell .desktop-layout-picker .layout-variant-button:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+  .shell[data-layout-surface="edge-to-edge"] .top-actions button.layout-width-button {display:none;}
+  .shell[data-layout-surface="edge-to-edge"]:is([data-route="home"],[data-route="markets"],[data-route="chat"],[data-route="orders"],[data-route="instrument"],[data-route="analytics"]) > .workspace-page-frame {
+    width:100%;margin-inline:0;
+  }
+  .shell[data-layout-surface="edge-to-edge"] > .workspace-page-frame > .desktop-sheet-layer {inset:0;}
+  .shell[data-layout-surface="edge-to-edge"] > .workspace-page-frame > .desktop-sheet-layer > .desktop-sheet-surface {
+    position:fixed;inset:0;width:100%;height:100dvh;border-radius:0;
+  }
+  .shell[data-layout-surface="edge-to-edge"] > .workspace-page-frame[data-native-dock] > .desktop-content-window {
+    border-radius:0;animation:none;
+  }
+  .shell[data-layout-surface="edge-to-edge"] > :is(.topbar,.top-quick-nav) {background:transparent;}
+}
+
+.mobile-layout-picker {display:none;}
+@media (max-width:620px) {
+  .mobile-layout-picker {
+    display:grid;place-items:center;position:relative;flex:0 0 44px;
+    width:44px;height:44px;border-radius:999px;border:1px solid var(--border);
+    color:inherit;background:color-mix(in srgb,currentColor 9%,transparent);
+  }
+  .mobile-layout-picker:focus-within {outline:2px solid currentColor;outline-offset:-3px;}
+  .mobile-layout-picker select {
+    position:absolute;inset:0;width:100%;height:100%;opacity:0;
+    font:inherit;font-size:16px;cursor:pointer;touch-action:manipulation;
+  }
+
+  /* The same surface now starts at the top of the mobile viewport. Keep
+     content scrolling inside its established scrollport and preserve touch targets. */
+  .shell[data-ui-layout="obecny"][data-layout-surface="edge-to-edge"] {
+    position:relative;isolation:isolate;
+    --mobile-header-height:var(--mobile-header-expanded);
+    --directory-radius:0px;
+    --mobile-panel-radius:0px;
+    --directory-surface:#141416;
+    background:var(--directory-edge-wash,none) no-repeat,var(--directory-surface);
+    background-size:100% min(520px,100%);
+  }
+  .shell[data-ui-layout="obecny"][data-layout-surface="edge-to-edge"][data-theme="light"] {--directory-surface:#f1f2ef;}
+  .shell[data-layout-surface="edge-to-edge"] > .mobile-topbar {background:transparent;color:var(--ink);}
+  .shell[data-ui-layout="obecny"][data-layout-surface="edge-to-edge"] > :where(.workspace-page-frame) > :where(.desktop-content-window) > .layout:not(.bottom-sheet) {
+    position:absolute;inset:0;margin:0;height:100dvh;
+    padding-top:calc(var(--mobile-header-height) + env(safe-area-inset-top,0px));
+    scroll-padding-top:calc(var(--mobile-header-height) + env(safe-area-inset-top,0px) + 10px);
+  }
+  .shell[data-layout-surface="edge-to-edge"] > .phone-nav {
+    background:var(--directory-surface);border-color:transparent;border-radius:0;box-shadow:none;
+  }
+  .shell[data-layout-surface="edge-to-edge"][data-ui-layout="obecny"] > :where(.workspace-page-frame) > :where(.desktop-content-window) > .layout:not(.bottom-sheet),
+  .shell[data-layout-surface="edge-to-edge"][data-ui-layout="obecny"] .layout > .content,
+  .shell[data-layout-surface="edge-to-edge"][data-ui-layout="obecny"] .layout .markets-directory-panel {
+    border-radius:0;background:transparent;border-top-color:transparent;box-shadow:none;
+  }
+  .shell[data-layout-surface="edge-to-edge"] .bottom-sheet.instrument-sheet {
+    inset:0;width:100%;height:100dvh;border:0;border-radius:0;
+    background:var(--directory-edge-wash,none) no-repeat,var(--directory-surface);
+    background-size:100% min(520px,100%);
+  }
+  .shell[data-layout-surface="edge-to-edge"] .instrument-sheet .market-sheet-head {
+    padding-top:calc(16px + env(safe-area-inset-top,0px));background:transparent;
+  }
+  .shell[data-layout-surface="edge-to-edge"] .instrument-sheet .market-sheet-grip {display:none;}
+  .shell[data-layout-surface="edge-to-edge"] .instrument-sheet .market-sheet-trade {background:transparent;box-shadow:none;}
+}
+
+/* Don't paint a second layer over the full-height grey panel. The page title
+   stays in the normal flow rather than reserving space for the scene. */
+.shell[data-layout-surface="edge-to-edge"][data-ui-layout="obecny"] .layout :is(.markets-scene,.home-hero) {
+  min-height:0;background:transparent;
+}
+.shell[data-layout-surface="edge-to-edge"][data-ui-layout="obecny"] .home-hero-original > :is(.intro,.workspace-route-intro) {
+  background:transparent;border-color:transparent;box-shadow:none;
+}
+
+/* Only the fourth, phone-only layout adds cards to the full-height surface. */
+@media (max-width:620px) {
+  .shell[data-mobile-cards] {
+    --phone-card-fill:linear-gradient(145deg,color-mix(in srgb,var(--sheet) 92%,var(--ink)),var(--sheet) 60%);
+    --phone-card-border:color-mix(in srgb,var(--ink) 14%,transparent);
+    --phone-card-shadow:0 6px 20px rgb(0 0 0 / .14);
+  }
+  .shell[data-mobile-cards][data-theme="light"] {
+    --phone-card-fill:linear-gradient(145deg,#fff,#f8f9f8);
+    --phone-card-shadow:0 5px 16px rgb(26 33 32 / .07);
+  }
+  .shell[data-mobile-cards] .layout :is(.card,.metric,.demo-ticket,.tl-liquidations,.tl-chat-panel,.market-strip,.xp,.markets-full .markets-list > li) {
+    background:var(--phone-card-fill);
+    border:1px solid var(--phone-card-border);
+    border-radius:15px;
+    box-shadow:var(--phone-card-shadow);
+    min-width:0;
+  }
+  .shell[data-mobile-cards] .layout .demo-ticket {
+    padding:13px;
+  }
+  .shell[data-mobile-cards] .layout .metrics {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+    border:0;
+    margin:10px 0 0;
+  }
+  .shell[data-mobile-cards] .layout .markets-full .markets-list {gap:8px;}
+  .shell[data-mobile-cards] .layout .markets-full :is(.market-mobile-card,.public-market-row > a) {padding:10px;}
+}
+
+/* Same unboxed account overview for the three desktop and four mobile layouts. */
+.shell .layout .workspace-page-header.account-hero {
+  background:transparent;border:0;border-radius:0;box-shadow:none;
+  padding-block:8px 12px;
+}
+.shell .layout .account-hero h1 {
+  margin-block:3px 2px;line-height:1.04;font-size:clamp(1.7rem,5.5vw,3.8rem);
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere;color:var(--ink);
+}
+.shell .layout .account-hero h1 small {
+  color:var(--muted);font-size:.37em;letter-spacing:.045em;font-weight:650;
+}
+.shell .layout .account-hero > p {
+  margin-block:6px 0;color:var(--muted);font-size:.78rem;
+}
+.account-hero-details {
+  display:flex;flex-wrap:wrap;gap:8px clamp(14px,3vw,34px);margin:12px 0 0;
+  font-variant-numeric:tabular-nums;
+}
+.account-hero-details > div {min-width:0;}
+.account-hero-details dt {font-size:.71rem;color:var(--muted);}
+.account-hero-details dd {margin:2px 0 0;font-size:.95rem;font-weight:700;overflow-wrap:anywhere;}
+.account-hero-details dd small {font-size:.68em;color:var(--muted);}
+@media (max-width:620px) {
+  .shell .layout .workspace-page-header.account-hero {padding-inline:4px;}
+  .shell .layout .account-hero h1 {font-size:clamp(1.6rem,7.5vw,2.1rem);}
+}

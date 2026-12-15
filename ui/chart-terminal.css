@@ -1,0 +1,47 @@
+.shell .terminal-chart {min-width:0;max-width:100%;padding-block:3px 4px;overflow:hidden;}
+.shell .terminal-chart .chart-toolbar,.shell .chart-tools {display:flex;align-items:center;gap:4px;padding:4px 10px 8px;flex-wrap:wrap;}
+.shell .terminal-chart :is(.chart-toolbar,.chart-tools) button {
+  min-width:38px;min-height:36px;border-radius:11px;color:var(--muted);background:transparent;
+  padding:0 10px;border:1px solid transparent;line-height:1.2;font-family:inherit;font-weight:600;font-size:12px;
+  cursor:pointer;touch-action:manipulation;letter-spacing:0;
+}
+.shell .terminal-chart :is(.chart-toolbar,.chart-tools) button[aria-pressed=true],
+.shell .terminal-chart .chart-tools button:hover:not(:disabled) {
+  color:var(--accent);border-color:color-mix(in srgb,var(--accent) 25%,transparent);background:var(--focus);
+}
+.shell .terminal-chart .chart-tools button {border-color:var(--border);color:var(--ink);}
+.shell .terminal-chart .chart-tools button:nth-child(-n+2){font-size:18px;font-weight:500;}
+.shell .terminal-chart .chart-tools button:disabled {opacity:.55;cursor:default;}
+.shell .chart-tools .chart-return{margin-inline-start:auto;}
+.shell .chart-readout {display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap;padding:6px 14px;min-width:0;}
+.shell .chart-readout time{color:var(--muted);font:500 11px/1.4 ui-monospace,monospace;}
+.shell .chart-readout .candle-legend{font-size:11px;line-height:1.4;gap:5px 12px;padding:0;min-width:0;overflow-wrap:anywhere;}
+.shell .terminal-chart .canvas-plot {position:relative;margin:0 5px;}
+.shell .terminal-chart canvas.worker-chart {
+  display:block;width:100%;height:clamp(240px,27vw,350px);padding:0;min-height:0;
+  touch-action:pan-y pinch-zoom;outline-offset:-2px;cursor:crosshair;user-select:none;-webkit-user-select:none;
+}
+.shell .terminal-chart canvas.worker-chart:focus-visible {outline:2px solid var(--accent);}
+.shell .layout .terminal-chart .candle-live {display:flex;align-items:center;justify-content:space-between;gap:6px 14px;flex-wrap:wrap;padding:8px 13px;font-size:11px;color:var(--muted);}
+.shell .terminal-chart .candle-live span[data-feed=live]{color:var(--positive);}
+.shell .layout .terminal-chart .candle-live b {display:inline-block;padding:0 0 0 3px;font-size:inherit;font-weight:550;font-variant-numeric:tabular-nums;color:inherit;}
+.shell .chart-draw-hint,.shell .chart-failed {margin:4px 12px 9px;color:var(--muted);font-size:13px;}
+@media(max-width:620px){
+ .shell .terminal-chart canvas.worker-chart {height:clamp(238px,33dvh,310px);}
+ .shell .terminal-chart [data-tall=true] canvas.worker-chart {height:clamp(250px,40dvh,426px);}
+ .shell .terminal-chart :is(.chart-tools,.chart-toolbar) {padding:3px 5px;gap:3px;}
+ .shell .terminal-chart :is(.chart-tools,.chart-toolbar) button {min-width:44px;min-height:44px;padding-inline:7px;}
+ .shell .chart-readout {padding:5px 8px;gap:4px 9px;}
+ .shell .chart-readout .candle-legend {gap:4px 9px;}
+}
+
+
+/* The sheet hides the desktop header and toolbar; keep the quote provenance
+   next to the number on touch screens, where title tooltips aren't accessible. */
+.shell .price .mobile-quote-state {display:none;}
+@media(max-width:620px){
+  .shell .instrument-sheet .graph .price {flex-wrap:wrap;row-gap:2px;}
+  .shell .instrument-sheet .price .mobile-quote-state {
+    display:block;flex-basis:100%;font-size:.74rem;line-height:1.55;color:var(--muted);
+  }
+}

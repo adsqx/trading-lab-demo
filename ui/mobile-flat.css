@@ -1,0 +1,58 @@
+/* The rounded shell is the only container on phones. Rows separate the content. */
+@media (max-width: 620px) {
+  .shell {
+    --mobile-divider: color-mix(in srgb, var(--ink) 12%, transparent);
+  }
+
+  .shell[data-theme="dark"] {
+    --mobile-glow: linear-gradient(#111, #0b0b0b);
+    --mobile-header-color: var(--ink);
+  }
+
+  .shell .layout:not(.bottom-sheet) { box-shadow: none; }
+  .shell[data-theme="dark"] > .phone-nav {
+    background: #080808;
+    border-top-color: var(--mobile-divider);
+    box-shadow: none;
+  }
+
+  .shell .layout :is(.intro, .card, .metric, .demo-ticket, .tl-liquidations, .tl-chat-panel, .markets-menu.markets-full) {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .shell .layout :is(.intro, .demo-ticket, .markets-menu.markets-full) { padding-inline: 0; }
+
+  .shell .layout :is(.market-grid > .card, .activity, .summary, .demo-ticket, .tl-liquidations, .xp, .market-strip) {
+    border-block-start: 1px solid var(--mobile-divider);
+  }
+
+  .shell .layout .metric.featured { color: var(--ink); }
+  .shell .layout .metric.featured strong { color: var(--accent); }
+  .shell .layout .metric.featured span { color: var(--muted); }
+  .shell .layout .metrics {
+    gap: 0 12px;
+    border-block: 1px solid var(--mobile-divider);
+  }
+
+  .shell .layout .markets-full .markets-list { gap: 0; }
+  .shell .layout .markets-full .markets-list > li {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .shell .layout .markets-full .markets-list > li + li {
+    border-block-start: 1px solid var(--mobile-divider);
+  }
+
+  .shell .layout .markets-full .market-mobile-card { padding: 10px 0 12px; }
+  .shell .layout .markets-full .public-market-row > a {
+    padding-inline: 0;
+    border: 0;
+    border-radius: 0;
+  }
+}

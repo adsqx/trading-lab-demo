@@ -1,0 +1,123 @@
+.mobile-topbar { display: none; }
+
+@media (max-width: 620px) {
+  .shell {
+    --mobile-header-height: 100px;
+    --mobile-panel-radius: 32px;
+    --mobile-nav-inset: env(safe-area-inset-bottom, 0px);
+    --mobile-glow: radial-gradient(ellipse at 79% -35%, #815033 0%, #38271f 55%, #1a1718 92%);
+    --mobile-header-color: #f7e9dd;
+    background: var(--mobile-glow) no-repeat, var(--background);
+    background-size: 100% 160px;
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .shell[data-theme="light"] {
+    --mobile-glow: radial-gradient(ellipse at 79% -35%, #eaccac 0%, #ebded2 58%, #e9e5e2 100%);
+    --mobile-header-color: #332720;
+  }
+
+  .shell > .topbar, .shell > .top-quick-nav { display: none; }
+
+  .mobile-topbar {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    flex: 0 0 auto;
+    height: calc(var(--mobile-header-height) + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) 14px 6px;
+    transition: height 180ms ease-out;
+    color: var(--mobile-header-color);
+    z-index: 10;
+  }
+
+  .shell[data-header="compact"] { --mobile-header-height: 50px; }
+  .shell[data-shell-radius="square"] { --mobile-panel-radius: 0px; }
+  .shell[data-shell-radius="compact"] { --mobile-panel-radius: 8px; }
+  .shell[data-shell-radius="rounded"] { --mobile-panel-radius: 20px; }
+  .shell[data-shell-radius="pill"] { --mobile-panel-radius: 100px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mobile-topbar { transition: none; }
+  }
+
+  .mobile-search-trigger, .mobile-theme {
+    min-height: 44px;
+    border: 0;
+    color: inherit;
+    background: color-mix(in srgb, currentColor 9%, transparent);
+    border-radius: 24px;
+    touch-action: manipulation;
+  }
+
+  .mobile-search-trigger {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    gap: 9px;
+    min-width: 0;
+    padding: 0 12px;
+    font: inherit;
+    text-align: left;
+  }
+
+  .mobile-search-trigger svg { flex: 0 0 20px; }
+  .mobile-theme { flex: 0 0 44px; font-size: 17px; }
+  .mobile-topbar button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+
+  .shell .layout:not(.bottom-sheet) {
+    position: relative;
+    z-index: 9;
+    flex: 1 1 0;
+    width: 100%;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding-top: 12px;
+    border-radius: var(--mobile-panel-radius) var(--mobile-panel-radius) 0 0;
+    background: var(--background);
+    box-shadow: 0 -1px 0 color-mix(in srgb, var(--border) 45%, transparent);
+    padding-top: 8px;
+    padding-bottom: calc(76px + var(--mobile-nav-inset));
+  }
+
+  .shell:has(.instrument-sheet) > .mobile-topbar { display: none; }
+  .layout:not(.bottom-sheet):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .layout:not(.bottom-sheet) :is(#market-directory-filter, #tl-chat-panel, #demo-ticket-section) { scroll-margin-top: 12px; }
+
+  .shell > .phone-nav {
+    inset: auto 0 0;
+    border: 1px solid var(--border);
+    border-inline: 0;
+    border-bottom: 0;
+    border-radius: 25px 25px 0 0;
+    padding: 5px 8px calc(5px + var(--mobile-nav-inset));
+    background: color-mix(in srgb, var(--rail) 96%, transparent);
+    box-shadow: 0 -7px 24px #0005, 0 1px 0 color-mix(in srgb, var(--border) 72%, transparent) inset;
+  }
+
+  .phone-nav :is(a,button) { border-radius: 18px; min-height: 50px; }
+  .phone-nav :is(a,button)[aria-current="page"] { background: var(--focus); }
+  .phone-nav .lab-nav-icon { width: 21px; height: 21px; margin-bottom: 3px; }
+}
+
+/* Routed workspaces keep their feature mounted without showing it on the other route. */
+.shell[data-route="chat"] .trade-host,
+.shell[data-route="orders"] .chat-host { display: none; }
+
+@media (min-width: 621px) {
+  .shell:is([data-route="chat"], [data-route="orders"]) .right {
+    grid-column: 2 / -1;
+    grid-row: 1;
+    display: flex;
+    padding: 20px clamp(13px,1.9vw,28px) 25px;
+  }
+  .workspace-route-intro, .shell[data-route="chat"] .chat-host,
+  .shell[data-route="orders"] .trade-host { width: min(100%, 950px); }
+}
+
+/* Move the header and rounded panel together; commit height once at the end. */
+.mobile-topbar.mobile-topbar-transform { transition: none; }

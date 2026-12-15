@@ -1,0 +1,73 @@
+import { ActionSurface, Button, IconButton, SearchField } from "./controls";
+import { For, Show, onCleanup, onMount } from "solid-js";
+import { createSolidStore } from "@adsq/solid-signal-store";
+import { catalogQuery, lastQuery } from "./market-queries";
+import type { Instrument } from "./market-catalog";
+import { marketPath } from "./market-route";
+
+type Props = {
+  catalog:Instrument[];
+  navigate:(path:string)=>void;
+  searchAll:(query:string)=>void;
+};
+
+/** A local, read-only instrument lookup; typing never contacts the exchange. */
+export function InstrumentLookup(props:Props){
+  let form!:HTMLFormElement, input!:HTMLInputElement;
+  const {store:s}=createSolidStore({open:false,lookupText:"",index:0},"instrument-lookup");
+  const d=s.$draft;
+  const lookup=lastQuery((rows:Instrument[])=>lastQuery(catalogQuery(rows).suggest));
+  const results=()=>lookup(props.catalog)(s.lookupText());
+  const dismiss=()=>{d.open=false;d.index=0;};
+  const go=(item?:Instrument)=>{
+    const query=s.lookupText().trim();
+    dismiss();d.lookupText="";input.blur();
+    if(item)props.navigate(marketPath(item.symbol));else props.searchAll(query);
+  };
+  const shortcut=(event:KeyboardEvent)=>{
+    if(!event.ctrlKey&&!event.metaKey||event.key.toLowerCase()!=="k"||!form.getClientRects().length)return;
+    event.preventDefault();input.focus();input.select();d.open=true;
+  };
+  onMount(()=>{window.addEventListener("keydown",shortcut);});
+  onCleanup(()=>window.removeEventListener("keydown",shortcut));
+  return <form class="instrument-lookup" role="search" ref={form}
+    onFocusOut={e=>{if(!form.contains(e.relatedTarget as Node|null))dismiss();}}
+    onSubmit={e=>{e.preventDefault();go(results()[s.index()]);}}>
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
+    <SearchField ref={element=>{input=element;}} aria-label="Wyszukaj instrument" type="search" role="combobox" autocomplete="off" spellcheck={false}
+      aria-expanded={s.open()} aria-autocomplete="list" aria-controls="instrument-suggestions"
+      aria-activedescendant={s.open()&&results()[s.index()]?"instrument-option-"+s.index():undefined}
+      placeholder="Wyszukaj instrument" maxLength={70} value={s.lookupText()}
+      onFocus={()=>d.open=true} onClick={()=>d.open=true}
+      onInput={e=>{d.index=0;d.lookupText=e.currentTarget.value;d.open=true;}}
+      onKeyDown={e=>{
+        if(e.key==="Escape"){e.preventDefault();dismiss();input.blur();return;}
+        if(e.key!=="ArrowDown"&&e.key!=="ArrowUp")return;
+        e.preventDefault();const count=results().length;
+        if(!s.open()){d.open=true;return;}
+        if(count)d.index=(s.index()+(e.key==="ArrowDown"?1:-1)+count)%count;
+      }}/>
+    <Show when={s.lookupText()}>
+      <IconButton type="button" class="lookup-clear" aria-label="Wyczyść wyszukiwanie"
+        onMouseDown={event=>event.preventDefault()}
+        onClick={()=>{d.lookupText="";d.index=0;d.open=true;input.focus();}}>
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 5l10 10M15 5 5 15"/></svg>
+      </IconButton>
+    </Show>
+    <Show when={!s.open()&&!s.lookupText()}><kbd>Ctrl K</kbd></Show>
+    <Show when={s.open()}>
+      <div class="lookup-popover" onMouseDown={e=>e.preventDefault()}>
+        <span class="lookup-caption">{s.lookupText().trim()?"Wyniki wyszukiwania":"Instrumenty"}</span>
+        <div id="instrument-suggestions" role="listbox" aria-label="Instrumenty">
+          <For each={results()} fallback={<p>Brak pasujących instrumentów</p>}>{(item,index)=>
+            <ActionSurface type="button" role="option" id={"instrument-option-"+index()} tabindex="-1"
+              aria-selected={index()===s.index()} onClick={()=>go(item)}>
+              <b>{item.symbol}</b><span>{item.baseAsset} / {item.quoteAsset}</span>
+            </ActionSurface>
+          }</For>
+        </div>
+        <Button type="button" class="lookup-all" onClick={()=>go()}>Pokaż na liście rynków</Button>
+      </div>
+    </Show>
+  </form>;
+}

@@ -1,0 +1,43 @@
+.demo-guide {
+  display: grid;
+  gap: 1rem;
+  width: min(100%, 46rem);
+  margin: 0 auto;
+  padding: clamp(0.75rem, 3vw, 1.5rem);
+  min-width: 0;
+  color: var(--ink);
+  line-height: 1.55;
+  & .guide-head, & form, & .guide-prompts {display: flex; align-items: center; gap: .55rem;}
+  & .guide-head {justify-content: space-between;}
+  & .guide-prompts {flex-wrap: wrap;}
+  & .guide-thread {
+    border-block: 1px solid var(--border);
+    max-height: min(45dvh, 30rem);
+    min-height: 8rem;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    padding: .8rem 0;
+  }
+  & .chat-message {max-width: min(90%, 32rem);margin-block: .7rem;overflow-wrap: anywhere;}
+  & .chat-message[data-role="user"] {
+    width: fit-content;
+    margin-left: auto;
+    background: var(--focus);
+    border-radius: 1rem 1rem .25rem 1rem;
+    padding: .65rem 1rem;
+    white-space: pre-wrap;
+  }
+  & .guide-answer p {margin: .45rem 0;}
+  & .guide-answer ul {padding-left: 1.3rem;}
+  & input {flex: 1;min-width: 0;font-size: 1rem;padding: 0 1rem;border: 1px solid var(--border);border-radius: 1.4rem;background: var(--sheet);color: var(--ink);}
+  & input, & button {min-height: 44px;}
+  & button {background: var(--sheet);padding-inline: .95rem;color: var(--ink);border: 1px solid var(--border);font-size: .88rem;}
+  & button[type="submit"] {background: var(--ink);color: var(--sheet);}
+  & button:disabled {opacity: .6;}
+  & small {color: var(--muted);font-size: .825rem;}
+}
+@media (max-width:620px) {
+  .demo-guide {gap: .75rem;padding-inline:0;}
+  .demo-guide .guide-prompts {gap: .4rem;}
+  .demo-guide button {padding-inline: .75rem;}
+}

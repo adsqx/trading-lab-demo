@@ -1,0 +1,126 @@
+/* Shared interaction layer. No wrappers: one hit target, one keyboard stop.
+   Keep the surrounding theme, chart direction, and order-specific colours. */
+.shell[data-theme] {
+  --ctl-pill:999px;
+  --ctl-surface:#1a1a1a;
+  --ctl-line:#ffffff22;
+  --ctl-secondary:#b6b6be;
+  --ctl-shadow:0 2px 6px #0001,inset 0 1px #ffffff08;
+  --ctl-hover:color-mix(in srgb,var(--accent) 11%,var(--ctl-surface));
+  --ctl-ring:color-mix(in srgb,var(--accent) 30%,transparent);
+}
+.shell[data-theme="light"] {
+  --ctl-surface:#fff;
+  --ctl-line:#17151e1a;
+  --ctl-secondary:#655f70;
+  --ctl-shadow:0 2px 5px #23183907,inset 0 1px #fff;
+}
+#app [data-ui-control] {box-sizing:border-box;font-family:inherit;touch-action:manipulation;}
+#app :is(button,a,select)[data-ui-control]:not(:disabled) {cursor:pointer;}
+#app [data-ui-control]:focus-visible,
+#app :is(.mobile-layout-picker,.compact-layout-picker):focus-within {
+  outline:2px solid var(--accent,currentColor);outline-offset:2px;
+}
+#app [data-ui-control]:disabled {cursor:not-allowed;}
+#app :is([data-ui-control="button"],[data-ui-control="toggle"],[data-ui-control="link"],
+  [data-ui-control="search"],[data-ui-control="select"],
+  .top-quick-nav a,.desktop-layout-picker,.seg,.analytics-toggle,.xp-switch,
+  .workspace-left-rail .nav,.lookup-popover [role=option],.tl-chat-compose) {
+  border-radius:var(--ctl-pill,999px);
+}
+#app [data-ui-control="icon"],#app :is(.mobile-layout-picker,.compact-layout-picker) {
+  border-radius:50%;aspect-ratio:1;flex-shrink:0;
+}
+#app [data-ui-control="icon"] {
+  padding:0;align-items:center;justify-content:center;line-height:1;text-align:center;
+}
+#app [data-ui-control="icon"]>svg {vertical-align:middle;}
+#app .shell .top-actions>button[data-ui-control="icon"],
+#app .shell .compact-layout-picker,
+#app .shell .mobile-topbar :is(.mobile-theme,.mobile-layout-picker) {
+  background:var(--ctl-surface);border:1px solid var(--ctl-line);box-shadow:var(--ctl-shadow);
+}
+#app .shell .top-actions>button[aria-pressed=true] {
+  color:var(--accent);background:var(--ctl-hover);
+  border-color:color-mix(in srgb,var(--accent) 26%,var(--ctl-line));
+}
+#app .shell .top-actions>button>svg {height:19px;width:19px;}
+#app .shell .topbar .desktop-layout-picker {background:var(--ctl-surface);border-color:var(--ctl-line);}
+#app .shell .desktop-layout-picker button {font-size:.875rem;}
+#app .shell .chart-tools [data-ui-control="icon"] {min-width:36px;width:36px;height:36px;}
+#app .shell .refresh [data-ui-control="icon"] {width:38px;height:38px;font-size:1.13rem;}
+#app .shell .markets-watchlist [data-ui-control="icon"] {width:44px;height:44px;}
+#app .shell .tl-chat-actions button,#app .shell .tl-chat-send {width:36px;height:36px;}
+#app .shell .tl-chat-compose {padding-inline:16px 7px;}
+#app .shell .chart-trade-actions .trade-side-button {padding-inline:clamp(16px,1.35vw,22px);}
+#app .shell .chart-trade-actions .trade-side-icon {border-radius:50%;}
+#app .shell .analytics-toggle {border:0;background:none;gap:4px;padding:0;}
+#app .shell .analytics-toggle [aria-pressed=true] {background:var(--control-active);color:var(--accent);}
+#app .shell .analytics-refresh {padding-inline:18px;}
+#app .shell .analytics-rank {gap:3px;}
+#app .shell .analytics-page [data-ui-control="search"] {padding-inline:16px;min-width:0;}
+#app .shell [data-ui-control="select"]:not(:is(.compact-layout-picker,.mobile-layout-picker) select) {
+  appearance:none;padding-inline:14px 32px;
+  background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),
+    linear-gradient(135deg,currentColor 50%,transparent 50%);
+  background-repeat:no-repeat;background-size:5px 5px;
+  background-position:right 18px center,right 13px center;
+}
+
+/* Instrument search follows the reference: a quiet single neutral field, lens,
+   keyboard hint or clear action. The list is a separate floating surface. */
+#app .shell .topbar .instrument-lookup,
+#app .shell .mobile-topbar .mobile-search-trigger {
+  border-radius:var(--ctl-pill);
+  background:var(--ctl-surface);color:var(--ctl-secondary);
+  border:1px solid var(--ctl-line);box-shadow:var(--ctl-shadow);
+  justify-content:flex-start;gap:10px;
+}
+#app .shell .topbar .instrument-lookup {height:44px;padding-inline:16px 9px;}
+#app .shell .instrument-lookup > [data-ui-control="search"] {
+  color:var(--ink);font-size:.9rem;outline:0;background:none;border:0;box-shadow:none;
+  padding:0;appearance:none;min-height:0;
+}
+#app .shell .instrument-lookup > input::-webkit-search-cancel-button {appearance:none;}
+#app .shell .instrument-lookup input::placeholder,
+#app .shell .mobile-search-trigger span {color:var(--ctl-secondary);opacity:1;}
+#app .shell .instrument-lookup:focus-within {
+  border-color:var(--accent);box-shadow:0 0 0 3px var(--ctl-ring);
+}
+#app .shell .instrument-lookup kbd {
+  font-weight:500;font-size:.75rem;line-height:1.3;border-radius:8px;
+  padding:3px 7px;background:var(--fade);border-color:var(--ctl-line);
+}
+#app .shell .instrument-lookup>.lookup-clear {
+  display:grid;place-items:center;flex:none;width:32px;height:32px;
+  background:var(--fade);border:0;color:var(--ctl-secondary);
+}
+#app .lookup-clear svg {width:18px;height:18px;}
+#app .lookup-popover :is([role=option],.lookup-all) {padding-inline:14px;}
+#app .lookup-popover .lookup-all {justify-content:center;background:var(--control-active);}
+@media (min-width:621px) and (max-width:970px) {
+  #app .shell .topbar .instrument-lookup {padding-inline:10px 6px;gap:6px;}
+  #app .shell .instrument-lookup > [data-ui-control="search"] {font-size:.875rem;}
+}
+@media (max-width:620px) {
+  #app .shell .mobile-topbar .mobile-search-trigger {padding-inline:15px;gap:9px;}
+  #app .shell .mobile-topbar :is(.mobile-theme,.mobile-layout-picker),
+  #app .shell .chart-tools [data-ui-control="icon"],
+  #app .shell .refresh [data-ui-control="icon"] {width:44px;min-width:44px;height:44px;}
+  #app .shell .tl-chat-actions button,#app .shell .tl-chat-send {width:40px;height:40px;}
+  #app .shell .analytics-page [data-ui-control="search"] {font-size:1rem;}
+}
+@media (hover:hover) {
+  #app .shell :is(.top-actions>button,.compact-layout-picker,.lookup-clear,.refresh button,
+     .mobile-theme,.mobile-layout-picker,.mobile-search-trigger):not(:disabled):hover {
+    color:var(--ink);background:var(--ctl-hover);border-color:var(--ctl-ring);
+  }
+  #app .shell [data-ui-control="toggle"]:not([aria-pressed=true],:disabled,[data-side]):hover {
+    background-color:var(--fade);color:var(--ink);
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #app .shell :is(.instrument-lookup,.mobile-search-trigger,.desktop-layout-picker button,.top-actions>button) {
+    transition:background-color .15s,border-color .15s,box-shadow .15s,color .15s;
+  }
+}
