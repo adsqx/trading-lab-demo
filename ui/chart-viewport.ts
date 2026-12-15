@@ -35,6 +35,7 @@ export function viewport(rows:readonly Candle[],size:PlotSize,zoom:number,endTim
   return {visible,end,n,step,left,right,top,bottom,base,width,height,x,y,price,index,volume,max,min};
 }
 export type View=NonNullable<ReturnType<typeof viewport>>;
+export type ViewCheckpoint = Pick<ChartView, "zoom" | "endTime" | "pinned" | "drawing" | "start" | "trends">;
 export class ChartView {
   zoom=1;
   endTime?:number;
@@ -44,6 +45,18 @@ export class ChartView {
   start?:Anchor;
   trends:Trend[]=[];
   private remainder=0;
+  checkpoint(): ViewCheckpoint {
+    const {zoom,endTime,pinned,drawing,start,trends}=this;
+    return {zoom,endTime,pinned,drawing,start,trends:trends.slice()};
+  }
+  restore(saved: ViewCheckpoint) {
+    this.zoom=saved.zoom;
+    this.endTime=saved.endTime;
+    this.pinned=saved.pinned;
+    this.drawing=saved.drawing;
+    this.start=saved.start;
+    this.trends=saved.trends.slice();
+  }
   snapshot(rows:readonly Candle[],size:PlotSize){
     return viewport(rows,size,this.zoom,this.endTime);
   }

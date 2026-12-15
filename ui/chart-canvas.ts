@@ -4,7 +4,7 @@ import type {ChartInterval} from "./market-stream";
 import {ChartView,type PlotSize} from "./chart-viewport";
 export type {PlotSize} from "./chart-viewport";
 export type ChartPalette={muted:string;accent:string;negative:string;positive:string;rail:string;border:string;ink:string};
-type Context=OffscreenCanvasRenderingContext2D;
+type Context=CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
 export function drawCandles(ctx:Context,size:PlotSize,rows:Candle[],interval:ChartInterval,p:ChartPalette,view:ChartView) {
   const {width,height,dpr}=size;
@@ -16,7 +16,12 @@ export function drawCandles(ctx:Context,size:PlotSize,rows:Candle[],interval:Cha
   const g=view.snapshot(rows,size);
   if(!g)return;
   const line=(x:number,y:number,x2:number,y2:number)=>{ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke();};
-  const pill=(x:number,y:number,w:number,h:number)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,4);ctx.fill();};
+  const pill=(x:number,y:number,w:number,h:number)=>{
+    ctx.beginPath();
+    if(typeof ctx.roundRect==="function")ctx.roundRect(x,y,w,h,4);
+    else ctx.rect(x,y,w,h);
+    ctx.fill();
+  };
   const dot=(x:number,y:number,r:number)=>{ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();};
   const font="11px ui-monospace, monospace";
   const axis=g.right+7,room=width-axis-3;

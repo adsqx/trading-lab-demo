@@ -9,7 +9,7 @@ const intervalOptions: readonly Segment<ChartInterval>[] = [
   {value:"5m",label:"5m"}, {value:"15m",label:"15m"},
 ];
 
-/** All home and instrument charts share one lifecycle, with a fresh worker per feed. */
+/** All home and instrument charts share one lifecycle, with a fresh renderer per feed. */
 export function MarketChart(props:{
   symbol:string; interval:ChartInterval; onInterval:(value:ChartInterval)=>void;
   tall?:boolean; theme:string;
