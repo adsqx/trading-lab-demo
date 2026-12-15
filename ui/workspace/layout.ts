@@ -1,0 +1,58 @@
+import { onCleanup, onMount } from "solid-js";
+import { isEdgeLayout, layoutForViewport, useLayoutVariant, type LayoutVariant } from "../layout-variant";
+import { createHeaderMotion } from "../mobile-header-motion";
+import type { WorkspaceModel } from "./model";
+
+export function createWorkspaceLayout(model: WorkspaceModel) {
+  const variant = useLayoutVariant();
+  const mode = () => layoutForViewport(variant.value(), model.s.phone());
+  const motion = createHeaderMotion(model.setCompact);
+  let panel: HTMLDivElement | undefined;
+  let header: HTMLElement | undefined;
+
+  function select(value: LayoutVariant) {
+    if (model.s.phone() && (isEdgeLayout(value) || isEdgeLayout(variant.value()))) motion.snap(false);
+    variant.select(value);
+  }
+
+  function onScroll() {
+    if (!panel || isEdgeLayout(mode()) || !model.s.phone() || model.sheet()) return;
+    if (panel.scrollTop >= 12 && !motion.desired()) void motion.animate(true, header, panel);
+    else if (panel.scrollTop <= 2 && motion.desired()) void motion.animate(false, header, panel);
+  }
+
+  onMount(() => {
+    const media = matchMedia("(max-width:620px)");
+    const sync = () => {
+      model.setPhone(media.matches);
+      motion.snap(false);
+    };
+    sync();
+    media.addEventListener("change", sync);
+    onCleanup(() => {
+      media.removeEventListener("change", sync);
+      motion.clear();
+    });
+  });
+
+  function reset() {
+    motion.snap(false);
+    panel?.scrollTo({ top: 0, behavior: "instant" });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+  return {
+    variant,
+    mode,
+    select,
+    onScroll,
+    reset,
+    panelRef(element: HTMLDivElement) {
+      panel = element;
+    },
+    headerRef(element: HTMLElement) {
+      header = element;
+    },
+  };
+}
+
+export type WorkspaceLayout = ReturnType<typeof createWorkspaceLayout>;

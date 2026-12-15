@@ -4,7 +4,7 @@ A browser-only market dashboard built with Solid, TypeScript and Canvas. The UI 
 
 ## Try it locally
 
-Use Node.js 24, npm 11, Git and Bun 1.4 (test runner). An initial install needs network access: Chat Maker is pinned to public Git commits and built by npm's prepare step. No environment file or API key is needed.
+Use Node.js 24, npm 11 and Bun 1.4 (test runner). `npm ci` installs the exact published versions of Chat Maker and its shared Core from the npm registry. The demo pins both to `0.0.0-stream.13` rather than using a floating preview tag. No environment file or API key is needed.
 
 ```sh
 npm ci
@@ -14,7 +14,9 @@ npm run build
 npm run preview
 ```
 
-Open the local address printed by Vite. For development, run `npm run dev`. Use a modern browser with Web Worker and OffscreenCanvas support for the interactive candlestick chart. To serve the output from a static host, serve `dist/` at the origin root and rewrite page routes to `index.html`.
+Open the local address printed by Vite. For development, run `npm run dev`. The interactive chart uses a Worker when OffscreenCanvas is available and falls back to Canvas 2D on the main thread if needed. To serve the output from a static host, serve `dist/` at the origin root and rewrite page routes to `index.html`.
+
+For desktop and mobile browser regression tests, run `npx playwright install chromium` and `npm run test:e2e` after building.
 
 ## Explore
 

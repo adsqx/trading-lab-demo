@@ -1,0 +1,54 @@
+/* One static canvas under the workspace. Separate tones for the surface, controls
+   and reading cards keep the trading up/down colours free of brand accents. */
+.shell[data-theme] {
+  --ink:#f4f3fc; --muted:#b3b0c9; --accent:#c6abff; --lime:#c8b3ff;
+  --background:#0d0e16; --rail:#191a27; --sheet:#1b1b2b; --hero:#1d1930;
+  --border:#353449; --fade:#d3d0ff0c; --focus:#ab88ff26;
+  --negative:#ff899e; --positive:#55e3ae;
+  --violet:#7954e8; --brand-action:#6c42db; --control:#f0ecff0a; --control-active:#b79aff24;
+  --ground:radial-gradient(ellipse 75% 370px at 72% -90px,#4d367b88,transparent 84%),
+    radial-gradient(ellipse 62% 320px at 5% 0%,#1e2a494f,transparent 82%),
+    linear-gradient(155deg,#151423 0,#0e0e17 460px,#0b0c14 100%);
+  --card-fill:radial-gradient(ellipse 90% 165px at 105% -28px,#8864ee30,transparent 84%),
+    linear-gradient(140deg,#201f31 0%,#171723 75%);
+  --raised-fill:radial-gradient(ellipse 95% 250px at 100% -30px,#6344974d,transparent 80%),#1c1c2a;
+  --card-line:#ffffff16; --surface-line:#fff1;
+  --card-shadow:0 6px 21px #03020e1f,inset 0 1px #ffffff05;
+  --sheet-base:#11121c; --sheet-tint:linear-gradient(137deg,#21213485,transparent 58%);
+  --field-bg:#12131f; --dock:#141420; --mark:#8564f1;
+  --layout-gap:clamp(16px,1.3vw,24px); --card-pad:clamp(14px,1.1vw,20px);
+  --card-corner:20px; --mobile-header-color:var(--ink);
+}
+.shell[data-theme="light"] {
+  --ink:#201f32; --muted:#5e5c76; --accent:#5d38b3; --lime:#dacaff;
+  --background:#f5f5fa; --rail:#f2effa; --sheet:#fff; --hero:#ebe5fe;
+  --border:#dedced; --fade:#5c41930b; --focus:#8154dd18;
+  --negative:#b4254b; --positive:#087555;
+  --violet:#6d41da; --control:#ffffff99; --control-active:#6843c81c;
+  --ground:radial-gradient(ellipse 83% 395px at 79% -105px,#d7c9ff,transparent 88%),
+    radial-gradient(ellipse 67% 360px at 0% 50px,#e6ebff,transparent 90%),
+    linear-gradient(150deg,#f9f8ff,#efeff7 480px,#fcfbff);
+  --card-fill:radial-gradient(ellipse 85% 180px at 106% -30px,#eae2ffda,transparent 87%),
+    linear-gradient(143deg,#fff 5%,#fbfaff 85%);
+  --raised-fill:radial-gradient(ellipse 95% 260px at 105% -30px,#ede6ff,transparent 83%),#fff;
+  --card-line:#4c35821a; --surface-line:#6f5f9824;
+  --card-shadow:0 5px 16px #2c165109,inset 0 1px #fff;
+  --sheet-base:#f5f5fa; --sheet-tint:linear-gradient(134deg,#ffffff8a,transparent 54%);
+  --field-bg:#ffffffdb; --dock:#fbfaff; --mark:#7149e1;
+}
+/* Dark surfaces are neutral. Only designated reading cards carry the brand wash. */
+.shell[data-theme="dark"] {
+  --ink:#f4f4f5; --muted:#aeafb5; --accent:#c0a9ef; --lime:#c0a9ef;
+  --background:#080808; --rail:#121212; --sheet:#151515; --hero:#080808;
+  --border:#303033; --fade:#ffffff08; --focus:#ffffff14;
+  --violet:#9a7ac9; --brand-action:#59447a; --control:#ffffff08; --control-active:#ffffff13;
+  --ground:radial-gradient(ellipse 75% 370px at 72% -90px,#4d367b88,transparent 84%),
+    radial-gradient(ellipse 62% 320px at 5% 0%,#1e2a494f,transparent 82%),
+    linear-gradient(155deg,#151423 0,#0e0e17 460px,#0b0c14 100%);
+  --card-fill:linear-gradient(180deg,#171717,#121212);
+  --raised-fill:#191919; --card-line:#ffffff19; --surface-line:#fff1;
+  --card-shadow:0 6px 21px #0003,inset 0 1px #ffffff04;
+  --sheet-base:#101010; --sheet-tint:linear-gradient(132deg,#181818,transparent 58%);
+  --field-bg:#101010; --dock:#111; --mark:#a58cc9;
+  --feature-fill:linear-gradient(90deg,#141414 0%,#1a1621 55%,#292032 100%);
+}
