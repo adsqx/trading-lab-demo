@@ -26,7 +26,7 @@ export const daily:MarketAnalyticsRow[]=catalog.map(({symbol})=>{
     quoteVolume+=Number(c.volume)*Number(c.close);
   }
   traces.set(symbol,trace);
-  quotes.set(symbol,{symbol,price:String(price),change:String(changePct),at:sessionEnd,quoteVolume:String(quoteVolume)});
+  quotes.set(symbol,{symbol,price:String(price),change:changePct.toFixed(3),at:sessionEnd,quoteVolume:String(quoteVolume)});
   return {symbol,price,changePct,high,low,rangePct:(high-low)/low*100,quoteVolume,time:sessionEnd};
 });
 const snapshots=new Map(daily.map(row=>{
