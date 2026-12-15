@@ -4,7 +4,7 @@ A browser-only market dashboard built with Solid, TypeScript and Canvas. The UI 
 
 ## Try it locally
 
-Use Node.js 24, npm 11, Git and Bun 1.4 (test runner). An initial install needs network access: Chat Maker is pinned to public Git commits and built by npm's prepare step. No environment file or API key is needed.
+Use Node.js 24, npm 11 and Bun 1.4 (test runner). `npm ci` installs the exact published versions of Chat Maker and its shared Core from the npm registry. The demo pins both to `0.0.0-stream.13` rather than using a floating preview tag. No environment file or API key is needed.
 
 ```sh
 npm ci
