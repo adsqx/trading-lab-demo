@@ -10,6 +10,7 @@ test("simulated quotes, depth, candles and scanner all use one clock and one las
   for (const row of daily) {
     const {symbol,price}=row, snapshot=marketSnapshot(symbol);
     expect(Number(quotes.get(symbol)!.price)).toBe(price);
+    expect(Number(quotes.get(symbol)!.change)).toBeCloseTo(row.changePct,3);
     expect(traces.get(symbol)!.at(-1)).toBe(price);
     expect(snapshot.lastPrice).toBe(price);
     expect(Number(snapshot.bids[0].price)).toBeLessThan(price);
