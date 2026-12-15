@@ -14,7 +14,9 @@ npm run build
 npm run preview
 ```
 
-Open the local address printed by Vite. For development, run `npm run dev`. Use a modern browser with Web Worker and OffscreenCanvas support for the interactive candlestick chart. To serve the output from a static host, serve `dist/` at the origin root and rewrite page routes to `index.html`.
+Open the local address printed by Vite. For development, run `npm run dev`. The interactive chart uses a Worker when OffscreenCanvas is available and falls back to Canvas 2D on the main thread if needed. To serve the output from a static host, serve `dist/` at the origin root and rewrite page routes to `index.html`.
+
+For desktop and mobile browser regression tests, run `npx playwright install chromium` and `npm run test:e2e` after building.
 
 ## Explore
 
