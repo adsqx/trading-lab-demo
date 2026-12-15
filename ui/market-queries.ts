@@ -7,11 +7,22 @@ import type { Quote } from "./simulator";
 // metadata, mutate the input order, or allocate paths for read-only results.
 const options = { maxDepth: 1, returnPaths: false, buildMeta: false } as const;
 
+// With depth 1 the only candidates are the root array and its immediate rows.
+// Compare by identity so that array-valued rows are not mistaken for the root.
+function isRow<T extends JsonLike>(root: T[], candidate: T | T[]): candidate is T {
+  return candidate !== root;
+}
+
+function matchedRows<T extends JsonLike>(root: T[], pipeline: JsnqPipeline<T | T[]>): T[] {
+  const rows: T[] = [];
+  for (const { data } of pipeline.all()) if (isRow(root, data)) rows.push(data);
+  return rows;
+}
+
 export function selectRows<T extends JsonLike>(rows: T[], accept: (row: T) => boolean): T[] {
-  // 0.2.0 visits the root array too and types node.data as the input dataset.
-  const matches = new JsnqPipeline(rows, options)
-    .pipe(where((row: T | T[]) => row !== rows && accept(row as T))).all();
-  return matches.map(node => node.data as unknown as T);
+  const pipeline = new JsnqPipeline<T | T[]>(rows, options)
+    .pipe(where((row: T | T[]) => isRow(rows, row) && accept(row)));
+  return matchedRows(rows, pipeline);
 }
 
 export function bySymbol<T extends { symbol: string } & JsonLike>(rows: T[], symbol: string) {
@@ -36,9 +47,10 @@ function indexCatalog(catalog: Instrument[]) {
   function query(text: string) {
     const terms = normalize(text).match(/[^\s/_-]+/gu);
     if (!terms) return catalog;
-    let pipeline = new JsnqPipeline(searchable, options);
+    type SearchRow = (typeof searchable)[number];
+    let pipeline = new JsnqPipeline<SearchRow | SearchRow[]>(searchable, options);
     for (const word of terms) pipeline = pipeline.pipe(where("terms", "includes", word));
-    return pipeline.all().map(node => (node.data as unknown as typeof searchable[number]).row);
+    return matchedRows(searchable, pipeline).map(({ row }) => row);
   }
   function suggest(text: string) {
     const key = text.trim().toUpperCase();
