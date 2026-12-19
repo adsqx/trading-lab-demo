@@ -16,18 +16,38 @@
 .rail-probe {position:absolute;inset:5px auto auto 5px;width:2px;height:2px;pointer-events:none;}
 .card-rail .insights-head {align-items:flex-start;}
 .card-rail .insights-head p {color:var(--muted);font-size:.77rem;line-height:1.35;margin:5px 0 2px;}
-.card-rail .rail-pagination {display:flex;justify-content:center;gap:2px;min-height:38px;align-items:center;}
-.shell .card-rail .rail-pagination button {
+.shell[data-theme] {
+  --pager-rest:#8c8c8e;
+  --pager-selected:#222224;
+  --pager-focus:#383839;
+}
+.shell[data-theme=dark] {
+  --pager-rest:#89898c;
+  --pager-selected:#e5e5e7;
+  --pager-focus:#d7d7da;
+}
+.shell[data-theme] .rail-pagination {
+  display:flex;justify-content:center;align-items:center;gap:3px;min-height:38px;
+}
+.shell[data-theme] .rail-pagination > button {
   display:grid;place-items:center;min-height:34px;width:25px;padding:0;
-  background:none;color:var(--muted);border:0;box-shadow:none;border-radius:999px;
+  background:none;color:var(--ink);border:0;box-shadow:none;border-radius:999px;
 }
-.shell .card-rail .rail-pagination button:focus-visible {outline:2px solid var(--accent);outline-offset:-3px;}
-.rail-pagination button > span {
-  width:6px;height:6px;border-radius:999px;background:var(--muted);opacity:.52;
-  transform-origin:center;transition:transform 150ms ease,opacity 150ms ease;
+.shell[data-theme] .rail-pagination > button:focus-visible {outline:2px solid var(--pager-focus);outline-offset:-3px;}
+.rail-pagination > button > span {
+  width:6px;height:6px;border-radius:999px;background:var(--pager-rest);
+  transform-origin:center;transition:transform 150ms ease,background-color 150ms ease;
 }
-.rail-pagination button[aria-current="true"] > span {
-  transform:scaleX(3);background:var(--accent);opacity:1;
+.rail-pagination > button[aria-current="true"] > span {
+  transform:scaleX(3);background:var(--pager-selected);
+}
+/* Match the existing carousel's pagination only. Its cards, motion and state stay untouched. */
+.shell[data-theme] .pulse-pages button > span { width:6px;height:6px;border-radius:999px; }
+.shell[data-theme] .pulse-pages button:not([aria-pressed=true]) > span {
+  background:var(--pager-rest);opacity:1;
+}
+.shell[data-theme] .pulse-pages button[aria-pressed=true] > span {
+  width:18px;background:var(--pager-selected);
 }
 .dashboard-discovery > .card-rail {margin-block-start:17px;}
 .dashboard-discovery > .card-rail + .card-rail {margin-block-start:19px;}
@@ -64,6 +84,6 @@
 }
 @media(prefers-reduced-motion:reduce){.rail-pagination button > span {transition:none;}}
 @media(forced-colors:active){
-  .rail-pagination button > span {background:ButtonText;}
-  .rail-pagination button[aria-current="true"] > span {background:Highlight;}
+  .shell[data-theme] :is(.rail-pagination,.pulse-pages) button > span {background:ButtonText;}
+  .shell[data-theme] :is(.rail-pagination,.pulse-pages) button:is([aria-current="true"],[aria-pressed=true]) > span {background:Highlight;}
 }
