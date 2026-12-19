@@ -80,3 +80,30 @@ test("compaction keeps search and theme controls and desktop rails stay put", as
     await expect(bar.getByRole("listbox")).toBeVisible();
   }
 });
+
+test("the square Ring row and lower fan are independent",async({page,isMobile})=>{
+  await page.goto("/");
+  const ring=page.locator(".dashboard-insights .insight").first();
+  const dimensions=(await ring.boundingBox())!;
+  expect(dimensions.width/dimensions.height).toBeCloseTo(1.04,1);
+  const fan=page.getByRole("region",{name:"Co chcesz sprawdzić?"});
+  const current=fan.locator('[data-position="0"]');
+  await expect(current).toHaveAttribute("data-workflow","markets");
+  expect(await fan.evaluate(el=>!!el.closest(".workspace-main")?.querySelector(".dashboard-insights") && !el.closest(".dashboard-insights"))).toBe(true);
+  await fan.scrollIntoViewIfNeeded();
+  const front=(await current.boundingBox())!;
+  const neighbor=(await fan.locator('[data-position="1"]').boundingBox())!;
+  expect(neighbor.x).toBeLessThan(front.x+front.width);
+  expect(front.width/front.height).toBeCloseTo(1.04,1);
+  const next=fan.getByRole("button",{name:"Następne narzędzie"});
+  if(isMobile)await next.tap();
+  else await next.click();
+  await expect(current).toHaveAttribute("data-workflow","analytics");
+  await current.getByRole("button").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(current).toHaveAttribute("data-workflow","orders");
+  await expect(current.getByRole("button")).toBeFocused();
+  await current.getByRole("link",{name:"Otwórz zlecenia"}).click();
+  await expect(page).toHaveURL(/\/zlecenia$/);
+  await expect(fan).toHaveCount(0);
+});
