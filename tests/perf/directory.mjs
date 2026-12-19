@@ -59,8 +59,10 @@ try {
       while(document.querySelector(".market-load-more") && clicks<250){
         document.querySelector(".market-load-more").click();clicks++;
       }
-      const viewport=document.querySelector(".workspace-scroll") ?? document.scrollingElement;
+      const viewport=matchMedia("(max-width:620px)").matches
+        ? document.querySelector(".workspace-scroll") : document.scrollingElement;
       const depth=viewport.scrollHeight-viewport.clientHeight;
+      if(depth<1)throw Error("Directory did not overflow its scrolling surface");
       const prepare=performance.now()-start;
       await frame();await frame();
       const gaps=[];

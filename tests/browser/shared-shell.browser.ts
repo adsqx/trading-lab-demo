@@ -7,17 +7,23 @@ const selectors = [
 
 async function capture(page: Page) {
   await page.evaluate(selectors => {
-    (window as Window & { shellElements?: Element[] }).shellElements =
+    const probe=window as Window & { shellElements?: Element[]; initialLeft?: readonly number[] };
+    probe.shellElements =
       selectors.map(selector => {
         const nodes = document.querySelectorAll(selector);
         if (nodes.length !== 1) throw Error(selector + ": " + nodes.length);
         return nodes[0];
       });
+    const left=document.querySelector(".workspace-left-rail")!.getBoundingClientRect();
+    probe.initialLeft = [left.x,left.y];
   },selectors);
 }
 async function sameShell(page: Page) {
   expect(await page.evaluate(selectors => {
-    const initial = (window as Window & { shellElements?: Element[] }).shellElements!;
+    const probe=window as Window & { shellElements?: Element[]; initialLeft?: readonly number[] };
+    const initial=probe.shellElements!;
+    const left=initial[2].getBoundingClientRect();
+    if (left.x!==probe.initialLeft?.[0] || left.y!==probe.initialLeft?.[1])return false;
     return selectors.every((selector,index) => {
       const nodes = document.querySelectorAll(selector);
       return nodes.length === 1 && nodes[0] === initial[index];

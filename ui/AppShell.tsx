@@ -64,7 +64,7 @@ export function AppShell(props:AppShellProps) {
         ref={props.panelRef}
         body="custom">
         {props.left}
-        <div class="workspace-scroll" tabindex="0" role="region" aria-label="Obszar roboczy Trading Lab" ref={props.scrollRef} onScroll={props.onScroll}>
+        <div class="workspace-scroll" tabindex={props.phone?0:undefined} role={props.phone?"region":undefined} aria-label={props.phone?"Obszar roboczy Trading Lab":undefined} ref={props.scrollRef} onScroll={props.onScroll}>
           <div class="workspace-grid" data-context={props.hasContext||undefined}>
             <WorkspaceRouteHeader
               id={props.workspaceHeading.id} title={props.workspaceHeading.title}

@@ -2,6 +2,7 @@ import { onCleanup, onMount } from "solid-js";
 import { isEdgeLayout, layoutForViewport, useLayoutVariant, type LayoutVariant } from "../layout-variant";
 import { createHeaderMotion } from "../mobile-header-motion";
 import type { WorkspaceModel } from "./model";
+import { workspaceScrollOwner } from "./scroll-owner";
 
 export function createWorkspaceLayout(model: WorkspaceModel) {
   const variant = useLayoutVariant();
@@ -24,6 +25,8 @@ export function createWorkspaceLayout(model: WorkspaceModel) {
 
   onMount(() => {
     const media = matchMedia("(max-width:620px)");
+    const restoration = history.scrollRestoration;
+    history.scrollRestoration = "manual";
     const sync = () => {
       model.setPhone(media.matches);
       motion.snap(false);
@@ -33,6 +36,7 @@ export function createWorkspaceLayout(model: WorkspaceModel) {
     onCleanup(() => {
       media.removeEventListener("change", sync);
       motion.clear();
+      history.scrollRestoration = restoration;
     });
   });
 
@@ -41,7 +45,7 @@ export function createWorkspaceLayout(model: WorkspaceModel) {
   function remember(symbol: string) {
     const link = viewport?.querySelector<HTMLAnchorElement>('.directory-link[href^="/rynki/' + CSS.escape(symbol) + '"]');
     bookmark = link && viewport ? {
-      symbol, top: viewport.scrollTop,
+      symbol, top: model.s.phone() ? viewport.scrollTop : window.scrollY,
       compact: model.s.compact(), query: model.s.search(),
     } : undefined;
   }
@@ -50,15 +54,15 @@ export function createWorkspaceLayout(model: WorkspaceModel) {
     const saved = bookmark;
     bookmark = undefined;
     if (!saved || !viewport || saved.query !== model.s.search()) return false;
-    const scroller = viewport;
+    const panel = viewport;
     if (model.s.phone() && !isEdgeLayout(mode())) motion.snap(saved.compact);
-    const list = scroller.querySelector<HTMLElement>(".markets-list");
+    const list = panel.querySelector<HTMLElement>(".markets-list");
     const index = model.matches().findIndex(item => item.symbol === saved.symbol);
     if (!list || index < 0) return false;
     // A remounted virtual list may not have its full height until layout.
     requestAnimationFrame(() => {
       if (!list.isConnected) return;
-      scroller.scrollTo({ top: saved.top, behavior: "instant" });
+      workspaceScrollOwner(panel, model.s.phone()).scrollTo({ top: saved.top, behavior: "instant" });
       list.dispatchEvent(new CustomEvent("restore-row", {detail: index}));
     });
     return true;
@@ -66,7 +70,7 @@ export function createWorkspaceLayout(model: WorkspaceModel) {
 
   function reset() {
     motion.snap(false);
-    viewport?.scrollTo({ top: 0, behavior: "instant" });
+    if (viewport) workspaceScrollOwner(viewport, model.s.phone()).scrollTo({ top: 0, behavior: "instant" });
   }
   return {
     variant,
