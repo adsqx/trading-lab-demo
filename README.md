@@ -27,7 +27,7 @@ For desktop and mobile browser regression tests, run `npx playwright install chr
 
 ## Implementation
 
-- [AppShell](ui/AppShell.tsx) owns a single persistent frame, heading, left rail, central scrollport and reusable contextual rail. Routes supply headings and widgets rather than their own layouts. The wide desktop context remains anchored when the center scrolls; phone and tablet place the same contextual widgets below the main content. The compact left rail and phone instrument sheet preserve the shell rather than mounting a second workspace.
+- [AppShell](ui/AppShell.tsx) owns a single persistent frame, heading, left rail, central content and reusable contextual rail. Routes supply headings and widgets rather than their own layouts. Desktop uses the browser scrollbar, with native sticky rails that never move when the center scrolls. Phones retain the workspace scrollport; phone and tablet place the same contextual widgets below the main content. The compact left rail and phone instrument sheet preserve the shell rather than mounting a second workspace.
 
 - [Solid Signal Store](https://github.com/adsqx/solid-signal-store) tracks route, layout, search terms, sort and render window, chart state and chat input. Selectors stay scoped to the current catalog or analytics snapshot.
 - [JSNQ](https://github.com/adsqx/jsnq) selects rows from a normalized catalog index, matches symbols and filters scanner, pulse and chart data. [Market queries](ui/market-queries.ts) cap traversal at one level and skip result paths. Ranking uses stable native comparators; the pulse maintains three leaders per category in one pass.
@@ -56,6 +56,6 @@ The static build stays usable for market data and shows that the paper server is
 
 ## Directory performance
 
-The demo contains 120 synthetic instruments, not a network-backed paginated endpoint. Above 64 matches the [render window](ui/workspace/market-window.ts) uses one scroll surface with seven spare rows on each side and retains the focused link. Results at or below 64 keep every link mounted (including the 60 instruments in one quote currency). Filtering and ordering always cover the full dataset.
+The demo contains 120 synthetic instruments, not a network-backed paginated endpoint. Above 64 matches the [render window](ui/workspace/market-window.ts) tracks the browser document on desktop and the workspace scrollport on phones, with seven spare rows on each side, and retains the focused link. Results at or below 64 keep every link mounted (including the 60 instruments in one quote currency). Filtering and ordering always cover the full dataset.
 
 With Chromium installed, run `node tests/perf/directory.mjs` to measure the current catalog and synthetic 574/2,000/10,000-row fixtures. Run it with `--crossover` to compare full and windowed rendering at equal sizes. Both commands build an isolated local preview; fixtures reuse existing quotes and traces and are never included in the shipped app. They measure directory work, not generation of a 10,000-symbol market feed. The harness also validates the final row and a search for that row. Frame timings are hardware-dependent; do not infer a frame-rate improvement from a reduction in DOM size.

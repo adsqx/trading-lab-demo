@@ -1,5 +1,6 @@
 import { onCleanup, onMount } from "solid-js";
 import { createSolidStore } from "@adsq/solid-signal-store";
+import { workspaceScrollOwner, workspaceVisibleBounds } from "./scroll-owner";
 
 // Keep a single 60-pair quote market native. 96 rows already exceeded
 // one 60 Hz frame in the directory benchmark.
@@ -22,16 +23,18 @@ export function visibleIndexes(count: number, start: number, end: number, pinned
   return indexes;
 }
 
-/** One scroll owner: the persistent workspace scrollport at every viewport, never a nested list. */
+/** Window rows against the actual scroll owner: document on desktop, workspace on phones. */
 export function createMarketWindow(count: () => number) {
   let list!: HTMLUListElement;
   let panel!: HTMLElement;
+  const phone = matchMedia("(max-width:620px)");
   const state = createSolidStore({ start: 0, end: 24, pinned: -1, pitch: 71, gap: 0 }, "market-window");
   const s = state.store, draft = s.$draft;
   const windowed = () => count() > windowThreshold;
   const indexes = () => visibleIndexes(count(), s.start(), s.end(), s.pinned());
-  const viewport = () => panel.clientHeight;
-  const offset = () => panel.getBoundingClientRect().top - list.getBoundingClientRect().top;
+  const bounds = () => workspaceVisibleBounds(panel, phone.matches);
+  const viewport = () => { const {top, bottom}=bounds(); return Math.max(0, bottom - top); };
+  const offset = () => bounds().top - list.getBoundingClientRect().top;
 
   function update() {
     if (!windowed()) return;
@@ -61,10 +64,8 @@ export function createMarketWindow(count: () => number) {
         if (!link) return;
         link.focus({preventScroll: true});
         const rect = link.getBoundingClientRect();
-        const frame = panel.getBoundingClientRect();
-        const navigation = document.querySelector(".phone-nav")?.getBoundingClientRect();
-        const bottom = navigation && navigation.height ? Math.min(frame.bottom, navigation.top) : frame.bottom;
-        if (rect.top < frame.top || rect.bottom > bottom) {
+        const {top, bottom} = bounds();
+        if (rect.top < top || rect.bottom > bottom) {
           link.scrollIntoView({block: "center", behavior: "instant"});
         }
       });
@@ -76,15 +77,23 @@ export function createMarketWindow(count: () => number) {
     size.observe(list.parentElement!);
     const layout = new MutationObserver(measure);
     layout.observe(list.closest(".shell")!, {attributes: true, attributeFilter: ["data-ui-layout", "data-mobile-cards", "data-layout-surface"]});
-    panel.addEventListener("scroll", update, {passive: true});
+    let scroller: HTMLElement | Window;
+    const bindScroller = () => {
+      scroller?.removeEventListener("scroll", update);
+      scroller = workspaceScrollOwner(panel, phone.matches);
+      scroller.addEventListener("scroll", update, {passive: true});
+      measure();
+    };
+    phone.addEventListener("change", bindScroller);
     window.addEventListener("resize", measure);
-    measure();
+    bindScroller();
     onCleanup(() => {
       list.removeEventListener("restore-row", restore);
       size.disconnect();
       layout.disconnect();
       window.removeEventListener("resize", measure);
-      panel.removeEventListener("scroll", update);
+      phone.removeEventListener("change", bindScroller);
+      scroller.removeEventListener("scroll", update);
       state.destroy();
     });
   });

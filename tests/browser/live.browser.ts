@@ -27,7 +27,10 @@ test("simulation advances atomically, supports manual playback and keeps scanner
   await expect(main.locator("tbody .loss")).toBeVisible();
   await main.getByRole("button",{name:"Wznów"}).click();
   await expect(main).not.toHaveAttribute("data-time", start!);
-  await page.evaluate(()=>{document.querySelector(".workspace-scroll")!.scrollTo(0,0);});
+  await page.evaluate(()=>{
+    if(matchMedia("(max-width:620px)").matches)document.querySelector(".workspace-scroll")!.scrollTo(0,0);
+    else window.scrollTo(0,0);
+  });
   await page.waitForTimeout(300);
   await page.screenshot({path:test.info().outputPath("simulation.png"),scale:"css"});
   expect(errors).toEqual([]);
@@ -68,8 +71,9 @@ for (const mode of ["wczesniejszy","obecny","nastepny","nastepny-z-boksami"]) {
     await page.goto("/rynki?uklad="+mode);
     const list=page.locator(".markets-list");
     await expect(list).toHaveAttribute("data-windowed","true");
-    const scroll=()=>page.locator(".workspace-scroll").evaluate(el=>el.scrollTop);
-    await page.locator(".workspace-scroll").evaluate(el=>el.scrollTo(0,4400));
+    const scroll=()=>isMobile?page.locator(".workspace-scroll").evaluate(el=>el.scrollTop):page.evaluate(()=>document.scrollingElement!.scrollTop);
+    if(isMobile)await page.locator(".workspace-scroll").evaluate(el=>el.scrollTo(0,4400));
+    else await page.evaluate(()=>window.scrollTo(0,4400));
     await page.waitForTimeout(350);
     const target=await list.evaluate(el=>Array.from(el.querySelectorAll("li")).find(row=>{
       const y=row.getBoundingClientRect().y;
@@ -110,12 +114,15 @@ test("rails stay still from the first pixel through the end",async({page,isMobil
       // A real wheel must reach content and not the chart's zoom handler.
       const bounds=(await viewport.boundingBox())!;
       await page.mouse.move(bounds.x+5,bounds.y+45);
-      const start=await viewport.evaluate(el=>el.scrollTop);
+      const documentTop=()=>page.evaluate(()=>document.scrollingElement!.scrollTop);
+      const start=await documentTop();
       await page.mouse.wheel(0,120);
-      await expect.poll(()=>viewport.evaluate(el=>el.scrollTop)).toBeGreaterThan(start);
+      await expect.poll(documentTop).toBeGreaterThan(start);
+      expect(await viewport.evaluate(el=>el.scrollTop)).toBe(0);
       expect(await positions(),mode+" "+route+" wheel").toEqual(before);
-      for (const y of [8,200,9999,0]) {
-        await viewport.evaluate((el,y)=>el.scrollTo(0,y),y);
+      for (const y of [1,8,200,99999,0]) {
+        await page.evaluate(y=>window.scrollTo(0,y),y);
+        expect(await viewport.evaluate(el=>el.scrollTop)).toBe(0);
         expect(await positions(),mode+" "+route+" "+y).toEqual(before);
       }
     }

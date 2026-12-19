@@ -1,7 +1,7 @@
 /*
- * One frame and one scrollport, owned by AppShell, not a route.
- * The left navigation never participates in scrolling or changing grid rows.
- * At desktop widths the right context shares the scrollport but sticks to its top.
+ * One persistent frame, not one layout per route. Desktop uses the
+ * document scrollbar; only phones use the workspace's own scrollport.
+ * The desktop rails start at their sticky offsets, not at a delayed threshold.
  */
 .shell {
   --workspace-surface:#000;
@@ -52,10 +52,24 @@
 .workspace-context .summary-note {line-height:1.55;}
 
 @media(min-width:621px) {
-  .shell {--workspace-left:clamp(184px,20.5vw,296px);--workspace-gutter:clamp(12px,1.15vw,20px);}
+  :root {
+    --workspace-topbar-height:72px;
+    scrollbar-gutter:stable;
+    scroll-padding-top:var(--workspace-topbar-height);
+  }
+  .shell {
+    --workspace-left:clamp(184px,20.5vw,296px);
+    --workspace-gutter:clamp(12px,1.15vw,20px);
+    --workspace-panel-edge:1px;
+    height:auto;overflow:visible;
+  }
+  .shell[data-layout-surface="edge-to-edge"] {--workspace-panel-edge:0px;}
   .shell[data-left-rail=icons] {--workspace-left:76px;}
-  .shell > .topbar {flex:none;}
-  .shell .workspace-page-frame {width:calc(100% - 2*var(--workspace-gutter));}
+  .shell[data-theme][data-ui-layout] > .topbar {height:var(--workspace-topbar-height);flex:none;}
+  .shell .workspace-page-frame {
+    width:calc(100% - 2*var(--workspace-gutter));flex:1 0 auto;
+    min-height:calc(100dvh - var(--workspace-topbar-height));
+  }
   .shell[data-desktop-width=full] .workspace-page-frame,
   .shell[data-layout-surface="edge-to-edge"] .workspace-page-frame {width:100%;}
   .shell[data-layout-surface="edge-to-edge"] .workspace-panel {
@@ -63,21 +77,30 @@
   }
   .shell .layout.workspace-panel {
     display:grid;grid-template-columns:var(--workspace-left) minmax(0,1fr);
-    grid-template-rows:minmax(0,1fr);align-items:stretch;gap:0;
-    padding:0;border:1px solid var(--workspace-line);border-bottom:0;
+    grid-template-rows:auto;align-items:stretch;gap:0;
+    padding:0;border:var(--workspace-panel-edge) solid var(--workspace-line);border-bottom:0;
     border-radius:var(--workspace-corner) var(--workspace-corner) 0 0;
   }
-  .shell .workspace-panel > .workspace-left-rail {
-    grid-area:1 / 1;position:static;align-self:stretch;
-    margin:0;padding:var(--workspace-space) var(--rail-pad);
+  /* Grid paints the full rail; the actual navigation is viewport-sized. */
+  .shell .workspace-panel::before {
+    content:"";grid-area:1 / 1;pointer-events:none;
     background:#191919;border-inline-end:1px solid #303030;
-    overflow:visible;max-height:none;scrollbar-width:none;
   }
-  .shell[data-theme=light] .workspace-panel > .workspace-left-rail {
+  .shell[data-theme=light] .workspace-panel::before {
     background:#d6d6d6 linear-gradient(134deg,#dedede,#d6d6d6 54%) 0 0 / 100% min(520px,100%) no-repeat;
     border-inline-end-color:#bdbdbd;
   }
-  .shell .workspace-panel > .workspace-scroll {grid-area:1 / 2;}
+  .shell .workspace-panel > .workspace-left-rail {
+    grid-area:1 / 1;position:sticky;align-self:start;
+    top:calc(var(--workspace-topbar-height) + var(--workspace-panel-edge));
+    max-height:calc(100dvh - var(--workspace-topbar-height) - var(--workspace-panel-edge));
+    margin:0;padding:var(--workspace-space) var(--rail-pad);
+    background:transparent;border-inline-end:1px solid transparent;
+    scrollbar-width:none;
+  }
+  .shell .workspace-panel > .workspace-scroll {
+    grid-area:1 / 2;overflow:visible;overscroll-behavior:auto;scroll-padding:0;
+  }
   .shell[data-ui-layout=obecny]:not([data-layout-surface]) .workspace-heading {padding-block:7px 17px;}
 }
 @media(min-width:621px) and (max-width:880px) {
@@ -91,8 +114,9 @@
     grid-template-rows:auto minmax(0,1fr);column-gap:var(--workspace-space);
   }
   .shell .workspace-grid > .workspace-context {
-    position:sticky;top:var(--workspace-space);align-self:start;
-    max-height:calc(100dvh - 74px - 2 * var(--workspace-space));
+    position:sticky;align-self:start;
+    top:calc(var(--workspace-topbar-height) + var(--workspace-panel-edge) + var(--workspace-space));
+    max-height:calc(100dvh - var(--workspace-topbar-height) - var(--workspace-panel-edge) - 2 * var(--workspace-space));
     overflow:auto;scrollbar-width:thin;
   }
 }
