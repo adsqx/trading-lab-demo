@@ -287,10 +287,6 @@
   .shell .mobile-topbar .mobile-layout-picker svg {width:20px;height:20px;}
   .shell[data-header=compact]:not([data-layout-surface])>.mobile-topbar .mobile-layout-picker,
   .shell .mobile-topbar[data-header-moving] .mobile-layout-picker {visibility:hidden;}
-  .shell[data-theme][data-layout-surface]>.mobile-topbar {
-    /* Keep scrolling content from reading through the search controls. */
-    background:var(--ground) no-repeat var(--background);background-size:100% 100dvh;
-  }
   /* Only the legacy scroller reserves dock space on the panel itself.
      The current workspace has its own scrollport and inner bottom clearance. */
   .shell[data-route][data-theme] .layout:not(.bottom-sheet,.workspace-panel) {padding-bottom:calc(93px + var(--mobile-nav-inset));scroll-padding-bottom:calc(86px + var(--mobile-nav-inset));}

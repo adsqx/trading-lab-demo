@@ -217,3 +217,51 @@ test("every carousel paints the real Bitcoin pagination geometry and neutral the
     }
   }
 });
+
+test("the upper toolbar is transparent, not the controls, dock or full-screen search",async({page,isMobile})=>{
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.goto("/");
+  const shell=page.locator(".shell");
+  const bar=page.locator(isMobile?".mobile-topbar":".topbar");
+  const read=()=>bar.evaluate(el=>{
+    const backgrounds=[undefined,"::before","::after"].map(pseudo=>{
+      const s=getComputedStyle(el,pseudo);
+      return [s.backgroundColor,s.backgroundImage,s.boxShadow,s.backdropFilter];
+    });
+    const ctrl=el.querySelector<HTMLElement>('[aria-label="Przełącz motyw"]')!;
+    return {backgrounds,control:getComputedStyle(ctrl).backgroundColor};
+  });
+  const clear=async()=>{
+    const paint=await read();
+    expect(paint.backgrounds).toEqual(Array(3).fill(["rgba(0, 0, 0, 0)","none","none","none"]));
+    expect(paint.control).not.toBe("rgba(0, 0, 0, 0)");
+  };
+  const top=(value:number)=>isMobile?page.locator(".workspace-scroll").evaluate((el,n)=>el.scrollTo(0,n),value):
+    page.evaluate(n=>window.scrollTo(0,n),value);
+  for(const theme of ["dark","light"]){
+    if(await shell.getAttribute("data-theme")!==theme)
+      await bar.getByRole("button",{name:"Przełącz motyw"}).click();
+    await top(0);
+    await expect(shell).toHaveAttribute("data-header","expanded");
+    await clear();
+    const rail=page.locator(".workspace-left-rail");
+    const start=isMobile?null:await rail.boundingBox();
+    await top(180);
+    await expect(shell).toHaveAttribute("data-header","compact");
+    await clear();
+    if(isMobile){
+      const dock=page.locator(".phone-nav");
+      const [before,control]=await Promise.all([dock.boundingBox(),dock.evaluate(e=>getComputedStyle(e).backgroundColor)]);
+      expect(control).not.toBe("rgba(0, 0, 0, 0)");
+      await bar.getByRole("button",{name:"Wyszukaj instrument"}).tap();
+      const dialog=page.getByRole("dialog",{name:"Wyszukiwanie instrumentów"});
+      await expect(dialog.getByRole("combobox")).toBeFocused();
+      expect(await dialog.evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
+      await page.keyboard.press("Escape");
+      expect(await dock.boundingBox()).toEqual(before);
+      await clear();
+    }else{
+      expect(await rail.boundingBox()).toEqual(start);
+    }
+  }
+});

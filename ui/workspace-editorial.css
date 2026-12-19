@@ -126,14 +126,14 @@
 .workspace-dialog .paper-confirm,.workspace-dialog .demo-ticket { margin:0; }
 
 @media (min-width:621px) {
-  /* Do not resize the sticky box or move the rails. Only the painted bar
-     and its controls move; the document retains its original 72px footprint. */
+  /* The sticky 72px slot protects the rails. Animate the controls without
+     painting a backdrop across the page or changing the slot. */
   .shell[data-theme][data-ui-layout] > .topbar {
-    isolation:isolate; background:none; pointer-events:none;
+    isolation:isolate; background:none; box-shadow:none; pointer-events:none;
   }
   .shell[data-theme][data-ui-layout] > .topbar::before {
     content:""; position:absolute; inset:0; z-index:-1;
-    background:var(--rail); transform-origin:top;
+    background:none; transform-origin:top;
     transform:scaleY(1); transition:transform 180ms ease-out;
   }
   .shell[data-theme][data-ui-layout] > .topbar > * {
@@ -148,7 +148,7 @@
 }
 @media (max-width:620px) {
   .shell[data-theme][data-route] { --mobile-header-expanded:76px; --mobile-header-collapsed:54px; }
-  .shell > .mobile-topbar { transition:none; pointer-events:none; }
+  .shell > .mobile-topbar { background:none;box-shadow:none;transition:none;pointer-events:none; }
   .shell > .mobile-topbar > button { pointer-events:auto; }
   .shell[data-header=compact] > .mobile-topbar > button {
     visibility:visible; opacity:1; pointer-events:auto;
