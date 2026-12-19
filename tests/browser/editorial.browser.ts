@@ -79,7 +79,7 @@ test("compaction keeps search and theme controls and desktop rails stay put", as
   await expect(page.locator(".shell")).toHaveAttribute("data-theme","light");
   await search.click();
   if (isMobile) {
-    await expect(bar.getByRole("combobox",{name:"Wyszukaj instrument"})).toBeFocused();
+    await expect(page.getByRole("dialog",{name:"Wyszukiwanie instrumentów"}).getByRole("combobox")).toBeFocused();
     await expect(page).toHaveURL(/\/analityka$/);
     await page.keyboard.press("Escape");
     await expect(search).toBeFocused();
@@ -186,4 +186,34 @@ test("shared card rails hide native scrollbar and honor dots, keyboard, and loca
   await expect(news.locator(".insights-head")).toContainText("bez aktualizacji na żywo");
   await expect(news.locator("time")).toHaveCount(4);
   await expect(news.getByRole("link").nth(2)).toHaveAttribute("href",/^https:\/\/ec.europa.eu\/eurostat\//);
+});
+
+test("every carousel paints the real Bitcoin pagination geometry and neutral theme colors",async({page,isMobile})=>{
+  for (const width of isMobile?[320,390]:[1440]) {
+    await page.setViewportSize({width,height:820});
+    await page.goto("/");
+    for(const theme of ["dark","light"]) {
+      const mode=page.locator(isMobile?".mobile-topbar":".topbar").getByRole("button",{name:"Przełącz motyw"});
+      if(await page.locator(".shell").getAttribute("data-theme")!==theme)await mode.click();
+      const groups=page.locator(".pulse-pages,.rail-pagination");
+      await expect(groups).toHaveCount(5);
+      const measured=await groups.evaluateAll(nodes=>nodes.map(el=>{
+        const buttons=Array.from(el.querySelectorAll("button"));
+        const active=buttons.find(btn=>["aria-pressed","aria-current"].some(a=>btn.getAttribute(a)==="true"))!;
+        const dot=(button:HTMLButtonElement)=>{
+          const span=button.querySelector("span")!, s=getComputedStyle(span), r=span.getBoundingClientRect();
+          return [s.width,s.height,s.borderRadius,s.transform,s.backgroundColor,r.width,r.height];
+        };
+        return {active:dot(active),inactive:dot(buttons.find(btn=>btn!==active)!),
+          pitch:buttons[1]!.getBoundingClientRect().x-buttons[0]!.getBoundingClientRect().x};
+      }));
+      for(const row of measured){
+        expect(row.active).toEqual(["18px","6px","999px","none",
+          theme==="light"?"rgb(0, 0, 0)":"rgb(255, 255, 255)",18,6]);
+        expect(row.inactive).toEqual(measured[0]!.inactive);
+        expect(row.inactive.slice(0,4)).toEqual(["6px","6px","999px","none"]);
+        expect(row.pitch).toBeCloseTo(measured[0]!.pitch,0);
+      }
+    }
+  }
 });

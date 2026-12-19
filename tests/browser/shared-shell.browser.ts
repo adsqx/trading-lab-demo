@@ -89,3 +89,74 @@ test("desktop short windows keep all left navigation actions reachable",async ({
     }
   }
 });
+
+test("mobile workspace scrolls directly behind the dock with no fixed blank strip",async({page,context,isMobile})=>{
+  test.skip(!isMobile,"mobile dock and safe area");
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.route("**/api/paper/events",route=>route.fulfill({status:401,json:{}}));
+  const shell=page.locator(".shell"), scroll=page.locator(".workspace-scroll"), bar=page.locator(".mobile-topbar");
+  const button=bar.getByRole("button",{name:"Wyszukaj instrument"});
+  const dialog=page.getByRole("dialog",{name:"Wyszukiwanie instrumentów"});
+  const read=()=>page.evaluate(()=>{
+    const panel=document.querySelector<HTMLElement>(".workspace-panel")!;
+    const sc=document.querySelector<HTMLElement>(".workspace-scroll")!;
+    const nav=document.querySelector<HTMLElement>(".phone-nav")!;
+    const nb=nav.getBoundingClientRect(), sb=sc.getBoundingClientRect();
+    const under=document.elementFromPoint(innerWidth/2,nb.top-2);
+    return {gap:nb.top-sb.bottom, padding:getComputedStyle(panel).paddingBottom,
+      inset:getComputedStyle(nav).paddingBottom, clearance:getComputedStyle(sc).scrollPaddingBottom,
+      scrollOwnsBoundary:!!under?.closest(".workspace-scroll"), hasModal:document.querySelectorAll("dialog:modal").length, position:sc.scrollTop};
+  });
+  const lastControl=page.locator(".tl-diagnostics-summary");
+  const checkLastControl=async()=>{
+    await scroll.evaluate(el=>el.scrollTo(0,el.scrollHeight));
+    await expect.poll(()=>scroll.evaluate(el=>el.scrollHeight-el.scrollTop-el.clientHeight)).toBeLessThan(2);
+    const final=await lastControl.boundingBox(), dock=await page.locator(".phone-nav").boundingBox();
+    expect(final?.y).toBeGreaterThan(0);
+    expect(final!.y+final!.height).toBeLessThanOrEqual(dock!.y-6);
+    await lastControl.tap();
+    await expect(page.locator(".tl-diagnostics")).toHaveAttribute("open","");
+    await lastControl.tap();
+    await expect(page.locator(".tl-diagnostics")).not.toHaveAttribute("open","");
+  };
+  const cdp=await context.newCDPSession(page);
+  for (const width of [320,390]) {
+    const height=650;
+    await page.setViewportSize({width,height});
+    await page.goto("/");
+    const gauge=(expectedInset:number)=>expect.poll(read).toEqual(expect.objectContaining({
+      gap:-(69+expectedInset), padding:"0px", inset:(7+expectedInset)+"px", clearance:(76+expectedInset)+"px",
+      scrollOwnsBoundary:true, hasModal:0,
+    }));
+    await gauge(0);
+    const x=Math.round(width*.48), y=450;
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y}]});
+    for(let i=1;i<=12;i++){
+      await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x,y:y-18*i}]});
+      await page.waitForTimeout(17);
+    }
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    await expect(shell).toHaveAttribute("data-header","compact");
+    await gauge(0);
+    expect((await read()).position).toBeGreaterThan(45);
+    await checkLastControl();
+    await gauge(0);
+    await button.tap();
+    await expect(dialog.getByRole("combobox")).toBeFocused();
+    await page.setViewportSize({width,height:440});
+    await page.keyboard.press("Escape");
+    await page.setViewportSize({width,height});
+    await expect(button).toBeFocused();
+    await gauge(0);
+    // Browser emulation does not set Android/iOS environmental safe areas;
+    // inject a 24 px simulated system inset into the same CSS variable.
+    await shell.evaluate(el=>(el as HTMLElement).style.setProperty("--mobile-nav-inset","24px"));
+    await gauge(24);
+    await checkLastControl();
+    await bar.getByRole("button",{name:"Przełącz motyw"}).tap();
+    await expect(shell).toHaveAttribute("data-theme","light");
+    await scroll.evaluate(el=>el.scrollTo(0,0));
+    await expect(shell).toHaveAttribute("data-header","expanded");
+    await gauge(24);
+  }
+});

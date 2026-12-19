@@ -18,36 +18,36 @@
 .card-rail .insights-head p {color:var(--muted);font-size:.77rem;line-height:1.35;margin:5px 0 2px;}
 .shell[data-theme] {
   --pager-rest:#8c8c8e;
-  --pager-selected:#222224;
+  --pager-selected:#000;
   --pager-focus:#383839;
 }
 .shell[data-theme=dark] {
   --pager-rest:#89898c;
-  --pager-selected:#e5e5e7;
+  --pager-selected:#fff;
   --pager-focus:#d7d7da;
 }
+/* The highest Bitcoin rail is the reference. Give the other tracks the same
+   center pitch and paint real 18×6 capsules, never stretched 6×6 circles. */
 .shell[data-theme] .rail-pagination {
-  display:flex;justify-content:center;align-items:center;gap:3px;min-height:38px;
+  display:flex;justify-content:center;align-items:center;gap:1px;block-size:38px;
 }
 .shell[data-theme] .rail-pagination > button {
-  display:grid;place-items:center;min-height:34px;width:25px;padding:0;
+  display:grid;place-items:center;min-height:44px;width:28px;padding:0;
   background:none;color:var(--ink);border:0;box-shadow:none;border-radius:999px;
 }
 .shell[data-theme] .rail-pagination > button:focus-visible {outline:2px solid var(--pager-focus);outline-offset:-3px;}
-.rail-pagination > button > span {
-  width:6px;height:6px;border-radius:999px;background:var(--pager-rest);
-  transform-origin:center;transition:transform 150ms ease,background-color 150ms ease;
+.shell[data-theme] :is(.pulse-pages,.rail-pagination) > button > span {
+  width:6px;height:6px;border-radius:999px;background:var(--pager-rest);opacity:1;
 }
-.rail-pagination > button[aria-current="true"] > span {
-  transform:scaleX(3);background:var(--pager-selected);
-}
-/* Match the existing carousel's pagination only. Its cards, motion and state stay untouched. */
-.shell[data-theme] .pulse-pages button > span { width:6px;height:6px;border-radius:999px; }
-.shell[data-theme] .pulse-pages button:not([aria-pressed=true]) > span {
-  background:var(--pager-rest);opacity:1;
-}
-.shell[data-theme] .pulse-pages button[aria-pressed=true] > span {
+.shell[data-theme] :is(.pulse-pages,.rail-pagination) > button:is([aria-pressed=true],[aria-current=true]) > span {
   width:18px;background:var(--pager-selected);
+}
+@media(max-width:620px){
+  .shell[data-theme] .rail-pagination {gap:0;}
+  .shell[data-theme] .rail-pagination > button {
+    flex:none;width:min(calc((100vw - 2 * var(--directory-pad)) * .125),44px);
+  }
+  .workflow-steps {grid-template-columns:minmax(0,1fr) max-content minmax(0,1fr);}
 }
 .dashboard-discovery > .card-rail {margin-block-start:17px;}
 .dashboard-discovery > .card-rail + .card-rail {margin-block-start:19px;}
@@ -82,7 +82,6 @@
   .card-rail[data-rail="news"] .insight a {min-height:240px;}
   .card-rail[data-rail="discover"] .insight a {min-height:169px;}
 }
-@media(prefers-reduced-motion:reduce){.rail-pagination button > span {transition:none;}}
 @media(forced-colors:active){
   .shell[data-theme] :is(.rail-pagination,.pulse-pages) button > span {background:ButtonText;}
   .shell[data-theme] :is(.rail-pagination,.pulse-pages) button:is([aria-current="true"],[aria-pressed=true]) > span {background:Highlight;}
