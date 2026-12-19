@@ -60,7 +60,7 @@ export function PublicDemo() {
       header={<WorkspaceHeader model={model} router={router} mobileHeaderRef={layout.headerRef}
         account={account.summary} onNotifications={notifications.open} />}
       left={<WorkspaceSidebar model={model} router={router} leftRail={leftRail} />}
-      context={<ContextOutlet model={model} analytics={analytics} />}
+      context={<ContextOutlet model={model} analytics={analytics} account={account} />}
       contextLabel={context() === "analytics" ? "Kontekst analityki" : "Kontekst rynku"}
       hasContext={context() !== "none"}
       mobileContext={context() !== "none"}
