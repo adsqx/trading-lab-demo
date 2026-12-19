@@ -7,152 +7,16 @@
     grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
   }
   .shell > .topbar .top-actions,.shell.public-demo > .topbar > button {justify-self:end;}
-  .shell > :where(.workspace-page-frame) > :where(.desktop-content-window) > .layout:not(.bottom-sheet) {
-    width:calc(100% - var(--desk-edge) - var(--desk-edge));
-    max-width:none;
-    margin-inline:auto;
-    padding:20px 0 32px;
-    min-height:calc(100dvh - 106px);
-    align-items:start;
-    gap:var(--desk-gap);
-  }
-  .shell:not(.public-demo) > :where(.workspace-page-frame) > :where(.desktop-content-window) > .layout:not(.bottom-sheet) {
-    grid-template-columns:clamp(171px,14.4vw,238px) minmax(0,1fr) clamp(275px,22vw,358px);
-  }
-  .shell .layout > :is(.content,.right,.sidebar) {min-width:0;}
-  .shell .layout > .content {padding:0;}
-  .shell .layout > .sidebar {
-    background:transparent;
-    padding:4px clamp(8px,1vw,16px) 2px 0;
-    border-right:1px solid var(--border);
-    max-height:calc(100dvh - 86px);
-    overflow:auto;
-    scrollbar-width:thin;
-    position:sticky;
-    top:76px;
-  }
-  .shell .sidebar .workhead {margin:0 0 17px;}
-  .shell .sidebar .nav-caption {padding-inline:6px;}
-  .shell .sidebar .nav {min-height:40px;margin-bottom:3px;white-space:normal;}
-  .shell .sidebar .nav.active {
-    background:var(--focus);color:var(--ink);
-    box-shadow:inset 2px 0 var(--accent);
-  }
-  .shell .sidebar .markets-menu {margin-inline:0;}
-  .shell .sidebar .markets-list {max-height:clamp(124px,25vh,235px);}
-  .shell .sidebar .sidebar-foot {margin-top:19px;}
-  .shell .sidebar .add-symbol input {min-width:0;}
-  .shell .layout > .right {grid-column:3; padding:0;gap:14px;}
-  .shell .right .trade-host {display:grid;min-width:0;gap:12px;}
-  .shell .right .trade-host .xp {margin:0;}
-  .shell:not([data-route="chat"]) .right .chat-host {display:none;}
-  .shell .right .desk-chat-link {
-    display:flex;align-items:center;gap:10px;padding:11px 12px;
-    min-height:54px;border:1px solid var(--border);border-radius:14px;background:var(--sheet);
-  }
-  .shell .right .desk-chat-link > span:first-child {
-    display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;
-    color:var(--accent);background:var(--focus);font-size:19px;
-  }
-  .desk-chat-link b,.desk-chat-link small {display:block;}
-  .desk-chat-link small {color:var(--muted);font-size:.76rem;}
-  .shell[data-route="markets"] > :where(.workspace-page-frame) > :where(.desktop-content-window) > .layout > .content {grid-column:2 / -1;}
-  .shell[data-route="markets"] > :where(.workspace-page-frame) > :where(.desktop-content-window) > .layout > .right {display:none;}
-  .shell:is([data-route="chat"],[data-route="orders"]) > :where(.workspace-page-frame) > :where(.desktop-content-window) > .layout > .right {
-    grid-column:2 / -1;grid-row:1;display:flex;padding:0;
-  }
-  .shell:is([data-route="chat"],[data-route="orders"]) .right :is(.workspace-route-intro,.chat-host,.trade-host) {
-    width:100%;max-width:none;
-  }
-  .shell[data-route="chat"] .right .trade-host {display:none;}
-  .shell[data-route="chat"] .tl-chat-embedded .tl-chat-panel {
-    height:clamp(420px,calc(100dvh - 254px),780px); min-height:0;
-  }
-  .shell[data-route="orders"] .right .trade-host {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;}
-  .shell[data-route="orders"] .right .trade-host .activity {grid-column:1 / -1;}
   .shell .pulse-heading {padding-inline:0;}
   .shell .market-grid > * {min-width:0;}
   .shell .scroll-table {max-width:100%;overflow:auto;}
-  .shell > .top-quick-nav {padding-inline:var(--desk-edge);}
-  .shell.public-demo > :where(.workspace-page-frame) > :where(.desktop-content-window) > .layout > .content {width:100%;max-width:none;}
-  .shell .right .desk-chat-link:focus-visible {outline-offset:-2px;}
 }
 @media(min-width:621px) and (max-width:1050px) {
-  .shell:not(.public-demo) > :where(.workspace-page-frame) > :where(.desktop-content-window) > .layout:not(.bottom-sheet) {grid-template-columns:minmax(132px,.8fr) minmax(0,3fr);}
-  .shell:not(.public-demo) > :where(.workspace-page-frame) > :where(.desktop-content-window) > .layout > .sidebar {grid-row:1 / span 2;}
-  .shell:not(.public-demo) > :where(.workspace-page-frame) > :where(.desktop-content-window) > .layout > :is(.content,.right) {grid-column:2;}
-  .shell:not(.public-demo) > :where(.workspace-page-frame) > :where(.desktop-content-window) > .layout > .right {display:flex;}
-  .shell[data-route="markets"] > :where(.workspace-page-frame) > :where(.desktop-content-window) > .layout > .right {display:none;}
-  .shell:is([data-route="chat"],[data-route="orders"]) > :where(.workspace-page-frame) > :where(.desktop-content-window) > .layout > .right {grid-column:2;}
   .shell > .topbar {grid-template-columns:1fr auto;}
   .shell > .topbar .top-center {display:none;}
-  .shell.public-demo > .topbar > p {display:none;}
-  .shell[data-route="orders"] .right .trade-host {grid-template-columns:minmax(0,1fr);}
 }
 @media(max-width:620px) {.desk-chat-link {display:none;}}
-
-/* The Pulse heading follows the content edge; the fan keeps its own width. */
-@media (min-width:1200px) {
-  .shell[data-route="home"] .market-pulse {max-width:none;}
-  .shell[data-route="home"] .pulse-fan {max-width:790px;margin-inline:auto;}
-
-}
-
-
-/* Public instruments are read-only: the book occupies the same fixed rail
-   position as the main chart tools. Narrow screens retain one column. */
-@media(min-width:1051px) {
-  .shell.public-demo[data-route="instrument"] .layout > .public-demo-content {
-    display:grid;
-    grid-template-columns:minmax(0,1fr) clamp(260px,22vw,340px);
-    align-items:start;
-    gap:0 var(--desk-gap);
-  }
-  .shell.public-demo[data-route="instrument"] .public-demo-content > :is(.graph,.workspace-route-intro) {
-    grid-column:1;
-    min-width:0;
-  }
-  .shell.public-demo[data-route="instrument"] .public-demo-content > .public-depth {
-    grid-column:2;
-    grid-row:1 / span 2;
-    position:sticky;
-    top:76px;
-    align-self:start;
-    min-width:0;
-    max-height:calc(100dvh - var(--desktop-primary-height,72px) - 16px);
-    overflow-y:auto;
-    scrollbar-width:thin;
-  }
-  .shell.public-demo[data-route="instrument"] > .workspace-page-frame[data-native-dock] .public-demo-content > .public-depth {
-    position:relative;
-    top:auto;
-    animation:desktop-sidebar-countertravel 1ms linear both;
-    animation-timeline:scroll(root block);
-    animation-range:var(--desktop-sheet-side-start) var(--desktop-sheet-end);
-  }
-}
-
-/* With no anchor (before measurement), sticky is inert. CSS constrains each
-   rail to its own grid track. Short windows retain access to every control. */
-@media (min-width:621px) and (min-height:540px) {
-  .shell.public-demo[data-route=analytics][data-left-rail] .layout > .workspace-left-rail {
-    position:sticky;top:var(--rail-anchor,auto);animation:none;
-  }
-}
-@media (min-width:621px) and (max-height:830px) {
-  .public-demo[data-route=analytics][data-ui-layout=obecny] .workspace-rail-shortcuts {display:none;}
-}
-@media (min-width:1051px) and (min-height:540px) {
-  .shell.public-demo[data-route=analytics] .layout > .analytics-context,
-  .shell.public-demo[data-route=instrument] .layout > .public-demo-content > .public-depth {
-    position:sticky;top:var(--rail-anchor,auto);animation:none;
-  }
-}
-@media(min-width:621px) {
-  .shell.public-demo[data-theme][data-ui-layout]:is([data-route=analytics],[data-route=instrument],[data-route=markets]) > .topbar {
-    background-color:var(--background);
-  }
-  .shell.public-demo[data-theme][data-route=analytics] .analytics-page {
-    gap:clamp(20px,2.6vh,32px);padding-bottom:32px;
-  }
+@media(min-width:1200px) {
+  .shell .market-pulse {max-width:none;}
+  .shell .pulse-fan {max-width:790px;margin-inline:auto;}
 }

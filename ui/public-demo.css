@@ -1,8 +1,9 @@
-.public-demo .layout:not(.bottom-sheet){grid-template-columns: minmax(0, 1fr)}
-.public-demo .public-demo-content{width:min(100%,1080px);margin-inline:auto}
 .public-demo-top p{justify-self:center;margin:0;color:var(--muted);font-size:.77rem;letter-spacing:.07em}
 .public-demo-top button{background:var(--sheet);border:1px solid var(--border);border-radius:50%;color:var(--ink);width:38px;height:38px}
-.public-demo .public-hero{padding-block:26px}
+.public-demo .public-hero{padding-block:0 12px}
+.public-demo .workspace-heading{flex-wrap:wrap}
+.public-demo .workspace-heading .public-action{margin-top:0}
+.public-demo .workspace-context .public-depth{margin-top:0}
 .public-action{display:inline-flex;align-items:center;color:var(--ink);background:var(--focus);border:1px solid var(--border);border-radius:12px;padding:8px 14px;min-height:44px;margin-top:12px;text-decoration:none;font-weight:650}
 .public-demo-graph,.public-depth{margin-top:12px}
 .public-demo .public-depth-grid{padding:0 12px 12px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -18,4 +19,7 @@
  .public-market-row .public-quote{flex-direction:column;justify-content:center;align-items:flex-end;gap:0;line-height:1.04;font-size:.72rem}
  .public-quote svg{width:37px;height:16px}
  .public-market-row .market-change{font-size:.72rem}
+}
+@media (min-width:621px) {
+  .shell.public-demo > .topbar .instrument-lookup {min-width:0;}
 }

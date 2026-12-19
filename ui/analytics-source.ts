@@ -32,7 +32,7 @@ export function analytics(symbol: string, days: AnalyticsDays, offset = 0, marke
     breadth: breadth(market), momentum};
 }
 
-/** One isolated playback per visit, one new candle per symbol per tick.
+/** One isolated playback per workspace, one new candle per symbol per tick.
  * No global clock, catch-up bursts, shared mutable quotes or growing history. */
 export function createReplay() {
   let offset = 0;

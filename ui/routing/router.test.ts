@@ -92,13 +92,13 @@ test("mobile instrument: preserve query, share href, close with back, restore he
 test("closing a direct link replaces it and stale navigation cannot steal focus", async () => {
   const demo = setup("/rynki/BTCUSDT?szerokosc=marginesy");
   await Promise.resolve();
-  expect(demo.focus).toEqual(["instrument-page-title"]);
+  expect(demo.focus).toEqual([]);
   demo.router.close();
   expect(demo.location.pathname + demo.location.search).toBe("/rynki?szerokosc=marginesy");
   expect(demo.historyStack).toHaveLength(1);
   demo.router.navigate("/analityka");
   await Promise.resolve();
-  expect(demo.focus).toEqual(["instrument-page-title", "analytics-title"]);
+  expect(demo.focus).toEqual(["analytics-title"]);
   demo.router.navigate("/czat");
   demo.unmount();
   demo.history.back();

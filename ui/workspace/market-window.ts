@@ -22,7 +22,7 @@ export function visibleIndexes(count: number, start: number, end: number, pinned
   return indexes;
 }
 
-/** One scroll owner: the desktop document or the mobile workspace, never a nested list. */
+/** One scroll owner: the persistent workspace scrollport at every viewport, never a nested list. */
 export function createMarketWindow(count: () => number) {
   let list!: HTMLUListElement;
   let panel!: HTMLElement;
@@ -30,9 +30,8 @@ export function createMarketWindow(count: () => number) {
   const s = state.store, draft = s.$draft;
   const windowed = () => count() > windowThreshold;
   const indexes = () => visibleIndexes(count(), s.start(), s.end(), s.pinned());
-  const mobile = () => matchMedia("(max-width:620px)").matches;
-  const viewport = () => mobile() ? panel.clientHeight : innerHeight;
-  const offset = () => (mobile() ? panel.getBoundingClientRect().top : 0) - list.getBoundingClientRect().top;
+  const viewport = () => panel.clientHeight;
+  const offset = () => panel.getBoundingClientRect().top - list.getBoundingClientRect().top;
 
   function update() {
     if (!windowed()) return;
@@ -52,7 +51,7 @@ export function createMarketWindow(count: () => number) {
   }
 
   onMount(() => {
-    panel = list.closest<HTMLElement>(".layout")!;
+    panel = list.closest<HTMLElement>(".workspace-scroll")!;
     const restore = (event: Event) => {
       const index = (event as CustomEvent<number>).detail;
       measure();
@@ -62,7 +61,10 @@ export function createMarketWindow(count: () => number) {
         if (!link) return;
         link.focus({preventScroll: true});
         const rect = link.getBoundingClientRect();
-        if (rect.top < 72 || rect.bottom > innerHeight - (mobile() ? 88 : 0)) {
+        const frame = panel.getBoundingClientRect();
+        const navigation = document.querySelector(".phone-nav")?.getBoundingClientRect();
+        const bottom = navigation && navigation.height ? Math.min(frame.bottom, navigation.top) : frame.bottom;
+        if (rect.top < frame.top || rect.bottom > bottom) {
           link.scrollIntoView({block: "center", behavior: "instant"});
         }
       });
@@ -74,7 +76,6 @@ export function createMarketWindow(count: () => number) {
     size.observe(list.parentElement!);
     const layout = new MutationObserver(measure);
     layout.observe(list.closest(".shell")!, {attributes: true, attributeFilter: ["data-ui-layout", "data-mobile-cards", "data-layout-surface"]});
-    window.addEventListener("scroll", update, {passive: true});
     panel.addEventListener("scroll", update, {passive: true});
     window.addEventListener("resize", measure);
     measure();
@@ -82,7 +83,6 @@ export function createMarketWindow(count: () => number) {
       list.removeEventListener("restore-row", restore);
       size.disconnect();
       layout.disconnect();
-      window.removeEventListener("scroll", update);
       window.removeEventListener("resize", measure);
       panel.removeEventListener("scroll", update);
       state.destroy();

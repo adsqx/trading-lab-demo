@@ -17,9 +17,6 @@
   --an-rail:linear-gradient(145deg,#efe4ff,#f9f4ff 54%,#fff);
   --an-plain:#faf5ff;--an-border:#c8b7e0;--an-active:#6c34c5;--an-shadow:0 8px 26px #49326a14;
 }
-.shell[data-route=analytics] .analytics-intro {padding:2px 0 6px;background:none;border:0;box-shadow:none;}
-.shell[data-route=analytics] .analytics-intro h1 {margin:4px 0 8px;font-size:clamp(1.7rem,3.2vw,3.5rem);}
-.analytics-intro p {line-height:1.55;}
 .analytics-controls,.analytics-actions,.analytics-toggle {display:flex;align-items:end;gap:9px;flex-wrap:wrap;}
 .analytics-controls {align-items:center;justify-content:space-between;}
 .analytics-toggle {align-items:center;gap:4px;padding:4px;border:1px solid var(--an-border);background:var(--an-plain);border-radius:16px;}
@@ -57,61 +54,9 @@
 .analytics-page thead th{color:var(--muted);font-size:.76rem;line-height:1.2;}
 .analytics-page .analytics-symbol{padding-inline:7px;margin-inline-start:-7px;background:transparent;border:0;text-align:left;overflow-wrap:anywhere;font-weight:650;}
 .analytics-note {margin-top:10px!important;}
-/* Analytics fills the actual workspace grid. The frame, outer surface and
-   native scrolling come from layout-variant.css, just like Orders/Markets. */
 .analytics-page {container-type:inline-size;}
 @container (max-width:660px){.analytics-metrics {grid-template-columns:repeat(2,minmax(0,1fr));}}
-.analytics-context .summary-note {line-height:1.55;}
-.analytics-context .summary dd {overflow-wrap:anywhere;tab-size:2;}
-@media (min-width:621px){
- .shell[data-route=analytics]{--analytics-rail:clamp(171px,14.4vw,238px);--analytics-context-rail:clamp(275px,22vw,358px);}
- .shell[data-theme][data-route=analytics][data-ui-layout=obecny]{--directory-hero-h:clamp(120px,11vw,160px);}
- .shell[data-route=analytics] > .workspace-page-frame > :where(.desktop-content-window) > .layout:not(.bottom-sheet) {
-   display:grid;width:100%;margin-inline:0;padding:16px var(--desk-edge) 30px;
-   grid-template-columns:var(--analytics-rail) minmax(0,1fr) var(--analytics-context-rail);
-   gap:var(--desk-gap);
- }
- .shell[data-theme][data-route=analytics][data-ui-layout=obecny] > .workspace-page-frame > :where(.desktop-content-window) > .layout:not(.bottom-sheet) {
-   padding-top:0;row-gap:0;grid-template-rows:auto minmax(0,1fr);
- }
- .shell[data-theme][data-route=analytics][data-ui-layout=obecny] .layout > .home-hero {min-height:var(--directory-hero-h);padding-inline:0;}
- .shell[data-theme][data-route=analytics][data-ui-layout=obecny] .layout .home-hero-original {margin-inline:var(--directory-pad);padding:0;}
- .shell[data-theme][data-route=analytics][data-ui-layout=obecny] .layout > .sidebar {grid-row:2;margin-top:0;padding-top:20px;padding-left:0;}
- .shell[data-route=analytics] .layout > .analytics-page {grid-column:2;grid-row:1;padding:0;margin:0;}
- .shell[data-route=analytics] .layout > .analytics-context {grid-column:3;grid-row:1;padding:0;min-width:0;display:grid;}
- .shell[data-theme][data-route=analytics][data-ui-layout=obecny] .layout > :is(.analytics-page,.analytics-context) {grid-row:2;padding:20px 0 0;}
- .shell[data-route=analytics][data-layout-surface] .layout > .home-hero {min-height:0;}
- .shell[data-route=analytics] .public-analytics-sidebar .symbols .symbol a {min-height:40px;display:flex;align-items:center;}
-}
-@media (min-width:1051px){
- .shell[data-route=analytics] .layout > .analytics-context {position:sticky;top:76px;align-self:start;}
- .shell[data-route=analytics] > .workspace-page-frame[data-native-dock] > .desktop-content-window > .layout > .analytics-context {
-   position:relative;top:auto;
-   animation:desktop-sidebar-countertravel 1ms linear both;
-   animation-timeline:scroll(root block);
-   animation-range:var(--desktop-sheet-side-start) var(--desktop-sheet-end);
- }
-}
-@media (min-width:1200px){
- .shell[data-route=analytics]{--analytics-rail:clamp(275px,22vw,358px);}
-}
-@media (min-width:621px) and (max-width:1050px){
- .shell[data-route=analytics]{--analytics-rail:minmax(132px,.8fr);}
- .shell[data-route=analytics] > .workspace-page-frame > :where(.desktop-content-window) > .layout:not(.bottom-sheet) {grid-template-columns:var(--analytics-rail) minmax(0,3fr);}
- .shell[data-theme][data-route=analytics][data-ui-layout=obecny] > .workspace-page-frame > :where(.desktop-content-window) > .layout:not(.bottom-sheet) {grid-template-rows:auto auto 1fr;}
- .shell[data-route=analytics] .layout > .analytics-context {grid-column:2;grid-row:2;margin-top:var(--desk-gap);}
- .shell[data-theme][data-route=analytics][data-ui-layout=obecny] .layout > .analytics-context {grid-row:3;padding-top:0;}
- .shell[data-theme][data-route=analytics][data-ui-layout=obecny] .layout > .sidebar {grid-row:2 / span 2;}
-}
 @media (max-width:620px){
- .shell[data-route=analytics] .layout>.analytics-page{padding:12px 12px 0;gap:14px;display:grid;}
- .shell[data-route=analytics] .layout>.analytics-context{padding:12px 12px 24px;display:grid;}
- .shell[data-route=analytics] .layout>.sidebar{display:none;}
- .shell[data-theme][data-route=analytics][data-ui-layout=obecny]:not([data-layout-surface]) .layout:not(.bottom-sheet){
-   border-radius:var(--mobile-panel-radius,26px) var(--mobile-panel-radius,26px) 0 0;
-   background-color:var(--directory-surface,var(--sheet));
- }
- .shell[data-theme][data-route=analytics][data-ui-layout=obecny]:not([data-layout-surface]) .layout>.analytics-page{background-color:transparent;}
  .analytics-actions{justify-content:flex-start;align-items:end;}
  .analytics-actions select{width:min(136px,35vw);}
  .analytics-actions .analytics-toggle{gap:0;}

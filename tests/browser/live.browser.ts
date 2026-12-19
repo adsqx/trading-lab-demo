@@ -27,7 +27,7 @@ test("simulation advances atomically, supports manual playback and keeps scanner
   await expect(main.locator("tbody .loss")).toBeVisible();
   await main.getByRole("button",{name:"Wznów"}).click();
   await expect(main).not.toHaveAttribute("data-time", start!);
-  await page.evaluate(()=>{window.scrollTo(0,0);document.querySelector(".layout")!.scrollTo(0,0);});
+  await page.evaluate(()=>{document.querySelector(".workspace-scroll")!.scrollTo(0,0);});
   await page.waitForTimeout(300);
   await page.screenshot({path:test.info().outputPath("simulation.png"),scale:"css"});
   expect(errors).toEqual([]);
@@ -68,8 +68,8 @@ for (const mode of ["wczesniejszy","obecny","nastepny","nastepny-z-boksami"]) {
     await page.goto("/rynki?uklad="+mode);
     const list=page.locator(".markets-list");
     await expect(list).toHaveAttribute("data-windowed","true");
-    const scroll=()=>page.evaluate(phone=>phone?document.querySelector(".layout")!.scrollTop:scrollY,isMobile);
-    await page.evaluate(phone=>(phone?document.querySelector(".layout")!:window).scrollTo(0,4400),isMobile);
+    const scroll=()=>page.locator(".workspace-scroll").evaluate(el=>el.scrollTop);
+    await page.locator(".workspace-scroll").evaluate(el=>el.scrollTo(0,4400));
     await page.waitForTimeout(350);
     const target=await list.evaluate(el=>Array.from(el.querySelectorAll("li")).find(row=>{
       const y=row.getBoundingClientRect().y;
@@ -100,15 +100,22 @@ test("rails stay still from the first pixel through the end",async({page,isMobil
     return;
   }
   for (const mode of ["wczesniejszy","obecny","nastepny"]) {
-    for(const route of ["/analityka","/rynki/BTCUSDT"]) {
+    for(const route of ["/analityka","/rynki/BTCUSDT","/rynki"]) {
       await page.goto(route+"?uklad="+mode);
-      const positions=()=>page.locator(".sidebar,.analytics-context,.public-depth").evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().y));
-      await page.waitForTimeout(180);
+      const positions=()=>page.locator(".workspace-left-rail,.workspace-context:not([hidden])")
+        .evaluateAll(nodes=>nodes.map(el=>[el.getBoundingClientRect().x,el.getBoundingClientRect().y]));
       const before=await positions();
-      expect(before).toHaveLength(route==="/analityka"?2:1);
+      expect(before).toHaveLength(route==="/rynki"?1:2);
+      const viewport=page.locator(".workspace-scroll");
+      // A real wheel must reach content and not the chart's zoom handler.
+      const bounds=(await viewport.boundingBox())!;
+      await page.mouse.move(bounds.x+5,bounds.y+45);
+      const start=await viewport.evaluate(el=>el.scrollTop);
+      await page.mouse.wheel(0,120);
+      await expect.poll(()=>viewport.evaluate(el=>el.scrollTop)).toBeGreaterThan(start);
+      expect(await positions(),mode+" "+route+" wheel").toEqual(before);
       for (const y of [8,200,9999,0]) {
-        await page.evaluate(y=>scrollTo(0,y),y);
-        await page.waitForTimeout(70);
+        await viewport.evaluate((el,y)=>el.scrollTo(0,y),y);
         expect(await positions(),mode+" "+route+" "+y).toEqual(before);
       }
     }

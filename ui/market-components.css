@@ -14,15 +14,7 @@
  .shell:has(.instrument-sheet){height:100dvh;overflow:hidden;background:radial-gradient(ellipse at 12% 0%,var(--focus),transparent 58%),var(--background)}
  html:has(.instrument-sheet){overflow:hidden}
  .shell:has(.instrument-sheet)>.topbar,.shell:has(.instrument-sheet)>.lab-nav{visibility:hidden}
- .market-sheet-head{grid-row:1;display:grid;grid-template-columns:1fr auto;align-items:center;padding:16px 14px 10px;position:relative;background:var(--background);border-bottom:1px solid var(--border)}
- .market-sheet-grip{position:absolute;top:6px;left:50%;width:30px;height:3px;transform:translateX(-50%);border-radius:4px;background:var(--muted);opacity:.5}
- .market-sheet-heading{display:flex;align-items:center;gap:10px;min-width:0}
- .market-sheet-token{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:50%;color:var(--accent);background:var(--focus);font-size:20px;font-weight:800}
- .market-sheet-heading h1{margin:0;color:var(--ink);font-size:21px;line-height:1.16;overflow-wrap:anywhere}
- .market-sheet-heading p{margin:4px 0 0;color:var(--muted);font-size:11px}
  .market-sheet-close{width:44px;height:44px;border:1px solid var(--border);border-radius:50%;color:var(--ink);background:var(--rail);font-size:27px;line-height:1;touch-action:manipulation}
- .instrument-sheet .content,.shell[data-mobile=trade] .instrument-sheet .right{grid-row:2;min-height:0;min-width:0;margin:0;padding:0 10px 12px;overflow:auto;overscroll-behavior:contain}
- .shell[data-mobile=trade] .instrument-sheet .right{padding:10px 12px calc(14px + env(safe-area-inset-bottom))}
  .instrument-sheet .market-intro,.instrument-sheet .graph>.card-head,.instrument-sheet .content>.toolbar,.instrument-sheet .content>.notice{display:none}
  .instrument-sheet .market-grid{display:block}
  .instrument-sheet .graph{background:none;border:0;border-radius:0}

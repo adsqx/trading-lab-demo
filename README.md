@@ -22,10 +22,12 @@ For desktop and mobile browser regression tests, run `npx playwright install chr
 
 - **Panel**: cycle through gainers, losers and volume in the market pulse.
 - **Rynki**: sort the entire catalogue by price change, turnover or name. With an instrument focused, use ↑/↓, Page Up/Down, Home or End. Return from its detail view to recover the scroll position and keyboard focus. Press Ctrl/⌘ K and search for `ETH/USDC`. Open a pair and switch timeframes. Arrow keys move the cursor, +/− zoom, and **Linia** starts a two-point annotation.
-- **Analityka**: watch an isolated replay, not an exchange feed. Each visible second advances 15 simulated minutes. Pause, step or restart; changing the chart window (1/3/7 days) does not rewind the clock. The scanner, high/low, turnover and market breadth follow the rolling 24-hour window. Focusing a scanner result pauses playback. The rest of the demo stays at the reference time; leaving Analytics discards its replay.
-- **Czat**: try “Co to jest spread?”. A local glossary streams its answer in short chunks through Chat Maker. It is not AI. Leaving the view clears the conversation. User input is rendered as text, not Markdown.
+- **Analityka**: watch an isolated replay, not an exchange feed. Each visible second advances 15 simulated minutes. Pause, step or restart; changing the chart window (1/3/7 days) does not rewind the clock. The scanner, high/low, turnover and market breadth follow the rolling 24-hour window. Focusing a scanner result pauses playback. The rest of the demo stays at the reference time; leaving Analytics suspends playback; returning resumes the same replay.
+- **Czat**: try “Co to jest spread?”. A local glossary streams its answer in short chunks through Chat Maker. It is not AI. The conversation stays in this browser tab across in-app navigation, until reload or **Wyczyść**. User input is rendered as text, not Markdown.
 
 ## Implementation
+
+- [AppShell](ui/AppShell.tsx) owns a single persistent frame, heading, left rail, central scrollport and reusable contextual rail. Routes supply headings and widgets rather than their own layouts. The wide desktop context remains anchored when the center scrolls; phone and tablet place the same contextual widgets below the main content. The compact left rail and phone instrument sheet preserve the shell rather than mounting a second workspace.
 
 - [Solid Signal Store](https://github.com/adsqx/solid-signal-store) tracks route, layout, search terms, sort and render window, chart state and chat input. Selectors stay scoped to the current catalog or analytics snapshot.
 - [JSNQ](https://github.com/adsqx/jsnq) selects rows from a normalized catalog index, matches symbols and filters scanner, pulse and chart data. [Market queries](ui/market-queries.ts) cap traversal at one level and skip result paths. Ranking uses stable native comparators; the pulse maintains three leaders per category in one pass.

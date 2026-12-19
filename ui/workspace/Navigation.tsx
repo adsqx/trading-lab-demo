@@ -1,6 +1,6 @@
 import { For, Show } from "solid-js";
 import { IconButton } from "../controls";
-import { createWorkspaceRail, WorkspaceRailHead, RailSymbol, RailMore } from "../workspace-rail";
+import { type createWorkspaceRail, WorkspaceRailHead, RailSymbol, RailMore } from "../workspace-rail";
 import { NavIcon } from "../NavIcon";
 import { InstrumentLookup } from "../InstrumentLookup";
 import { Wordmark } from "../Wordmark";
@@ -23,7 +23,7 @@ const destinations = [
 function active(route: MarketRoute["kind"], item: keyof typeof workspacePaths) {
   return (route === "instrument" ? "markets" : route) === item;
 }
-export function AnalyticsSidebar(
+export function WorkspaceSidebar(
   props: NavigationProps & { leftRail: ReturnType<typeof createWorkspaceRail> },
 ) {
   const {
@@ -32,7 +32,7 @@ export function AnalyticsSidebar(
     router: { href, open },
   } = props;
   return (
-    <aside class="sidebar workspace-left-rail public-analytics-sidebar" aria-label="Lewy panel Trading Lab">
+    <aside class="sidebar workspace-left-rail public-workspace-sidebar" aria-label="Lewy panel Trading Lab">
       <WorkspaceRailHead width={leftRail.width()} select={leftRail.save} />
       <nav aria-label="Nawigacja przestrzeni">
         <For each={destinations}>
@@ -80,16 +80,15 @@ export function AnalyticsSidebar(
     </aside>
   );
 }
-export function Navigation(props: NavigationProps & { mobile?: boolean }) {
+export function MobileNavigation(props: NavigationProps) {
   const {
     model: { s },
     router: { href, open },
   } = props;
-  const mobile = props.mobile;
   return (
     <nav
-      class={"lab-nav " + (mobile ? "phone-nav" : "top-quick-nav")}
-      aria-label={mobile ? "Nawigacja mobilna" : "Nawigacja"}
+      class="lab-nav phone-nav"
+      aria-label="Nawigacja mobilna"
     >
       <For each={destinations}>
         {(item) => (
@@ -128,7 +127,6 @@ export function WorkspaceHeader(props: NavigationProps & { layout: WorkspaceLayo
         >
           <Wordmark />
         </a>
-        <Navigation model={model} router={router} />
         <InstrumentLookup catalog={catalog} navigate={navigate} searchAll={showSearch} />
         <p>{s.dataSource() === "spot" && (s.route.kind() === "home" || s.route.kind() === "instrument") ? "KATALOG: SYMULACJA" : "DANE SYNTETYCZNE"}</p>
         <div class="top-actions public-top-actions">
