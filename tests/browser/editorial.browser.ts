@@ -17,7 +17,7 @@ test("keeps the existing market cards and adds native snap shortcuts", async({pa
   await expect(originalPager.nth(1)).toHaveAttribute("aria-pressed","true");
   await originalPager.first().click();
   await expect(originalPager.first()).toHaveAttribute("aria-pressed","true");
-  expect(await page.locator(".dashboard-insights").evaluate(e=>e.previousElementSibling?.classList.contains("market-pulse"))).toBe(true);
+  expect(await page.locator('.dashboard-insights[data-rail="ring"]').evaluate(e=>e.previousElementSibling?.classList.contains("market-pulse"))).toBe(true);
   const track=page.getByRole("list",{name:"Skróty i dane rynkowe"});
   await expect(track.locator("li")).toHaveCount(4);
   expect(await track.evaluate(e=>getComputedStyle(e).scrollSnapType)).toBe("x mandatory");
@@ -88,7 +88,7 @@ test("compaction keeps search and theme controls and desktop rails stay put", as
 
 test("the square Ring row and lower fan are independent",async({page,isMobile})=>{
   await page.goto("/");
-  const ring=page.locator(".dashboard-insights .insight").first();
+  const ring=page.locator('.dashboard-insights[data-rail="ring"] .insight').first();
   const dimensions=(await ring.boundingBox())!;
   expect(dimensions.width/dimensions.height).toBeCloseTo(1.04,1);
   const fan=page.getByRole("region",{name:"Co chcesz sprawdzić?"});
@@ -154,4 +154,34 @@ test("the header eases both directions without resizing desktop scroll chrome",a
     expect(series.every(f=>f.focus&&f.scroll===0)).toBe(true);
     if(!isMobile)expect(series.every(f=>f.box===open.box&&f.rail===open.rail)).toBe(true);
   }
+});
+
+test("shared card rails hide native scrollbar and honor dots, keyboard, and local history",async({page,isMobile})=>{
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.goto("/");
+  const ring=page.locator('[data-rail="ring"]');
+  const track=ring.locator(".insights-track");
+  const dots=ring.getByRole("group",{name:"Karty: Rynek w skrócie"}).getByRole("button");
+  expect(await track.evaluate(el=>getComputedStyle(el).scrollbarWidth)).toBe("none");
+  await expect(dots.first()).toHaveAttribute("aria-current","true");
+  if(isMobile)await dots.nth(1).tap();else await dots.nth(1).click();
+  await expect(dots.nth(1)).toHaveAttribute("aria-current","true");
+  await track.focus();
+  await page.keyboard.press("End");
+  await expect(dots.last()).toHaveAttribute("aria-current","true");
+  await page.keyboard.press("Home");
+  await expect(dots.first()).toHaveAttribute("aria-current","true");
+  await expect(page.getByRole("region",{name:"Co chcesz sprawdzić?"})).toBeVisible();
+  const recent=page.getByRole("region",{name:"Polecane dla Ciebie"});
+  await expect(recent.locator(".insights-head")).toContainText("Do odkrycia");
+  await recent.getByRole("link",{name:/ETHUSDT/}).click();
+  await expect(page).toHaveURL(/\/rynki\/ETHUSDT$/);
+  await page.goto("/");
+  await expect(recent.locator(".insights-head")).toContainText("Ostatnio oglądane");
+  await expect(recent.getByRole("link")).toHaveCount(1);
+  await expect(recent.getByRole("link")).toContainText("ETHUSDT");
+  const news=page.getByRole("region",{name:"Najnowsze informacje"});
+  await expect(news.locator(".insights-head")).toContainText("bez aktualizacji na żywo");
+  await expect(news.locator("time")).toHaveCount(4);
+  await expect(news.getByRole("link").nth(2)).toHaveAttribute("href",/^https:\/\/ec.europa.eu\/eurostat\//);
 });

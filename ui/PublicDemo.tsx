@@ -1,5 +1,6 @@
 import { onMount, onCleanup } from "solid-js";
 import { AppShell } from "./AppShell";
+import { rememberInstrumentView } from "./dashboard-discovery";
 import { fixedWorkspaceLayout, fixedWorkspaceLink } from "./fixed-workspace";
 import { createAnalyticsWorkspace } from "./AnalyticsPage";
 import { createWorkspaceRail } from "./workspace-rail";
@@ -23,6 +24,7 @@ export function PublicDemo() {
     commit(route) {
       if (s.route.kind() === "markets" && route.kind === "instrument") layout.remember(route.symbol);
       model.setRoute(route);
+      if(route.kind==="instrument")rememberInstrumentView(route.symbol);
       layout.reset();
     },
     setTitle(value) {

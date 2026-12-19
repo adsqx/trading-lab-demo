@@ -4,6 +4,7 @@ import { DiagnosticsPanel } from "../DiagnosticsPanel";
 import { MarketPulse } from "../MarketPulse";
 import { DashboardInsights, type Insight } from "../dashboard-insights";
 import { WorkflowFan } from "../workflow-fan";
+import { DashboardDiscovery } from "../dashboard-discovery";
 import { format as f } from "../model";
 import { marketPath } from "../market-route";
 import { MarketDirectory, MarketPanel, MarketDepth } from "./MarketViews";
@@ -71,7 +72,10 @@ export function PageOutlet(props: {
       <Show when={isTerminal()}>
         <MarketPanel model={model} router={router} />
       </Show>
-      <Show when={s.route.kind() === "home"}><WorkflowFan href={href} open={open}/></Show>
+      <Show when={s.route.kind() === "home"}>
+        <WorkflowFan href={href} open={open}/>
+        <DashboardDiscovery symbols={model.symbols} href={href} open={open}/>
+      </Show>
       <Show when={s.visitedChat()}>
         <div hidden={s.route.kind() !== "chat"}><DemoChat /></div>
       </Show>

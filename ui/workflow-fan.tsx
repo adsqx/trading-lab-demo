@@ -66,9 +66,17 @@ export function WorkflowFan(props: { href:(path:string)=>string; open:(event:Mou
       }</For>
     </div>
     <div class="workflow-steps">
-      <IconButton type="button" aria-label="Poprzednie narzędzie" onClick={()=>step(-1)}>‹</IconButton>
-      <span aria-live="polite">{s.selected()+1} / {count}</span>
-      <IconButton type="button" aria-label="Następne narzędzie" onClick={()=>step(1)}>›</IconButton>
+      <span class="workflow-count" aria-live="polite">{String(s.selected()+1).padStart(2,"0")} / {String(count).padStart(2,"0")}</span>
+      <div class="rail-pagination" role="group" aria-label="Karty narzędzi">
+        <For each={workflows}>{(item,index)=>
+          <button type="button" aria-label={"Karta: "+item.title} aria-current={s.selected()===index()?"true":undefined}
+            onClick={()=>select(index())}><span aria-hidden="true"/></button>
+        }</For>
+      </div>
+      <div class="workflow-step-arrows">
+        <IconButton type="button" aria-label="Poprzednie narzędzie" onClick={()=>step(-1)}>‹</IconButton>
+        <IconButton type="button" aria-label="Następne narzędzie" onClick={()=>step(1)}>›</IconButton>
+      </div>
     </div>
   </section>;
 }
