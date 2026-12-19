@@ -73,14 +73,16 @@ test("compaction keeps search and theme controls and desktop rails stay put", as
   await expect(page.locator(".shell")).toHaveAttribute("data-header","compact");
   await expect.poll(paintHeight).toBeLessThan(before-12);
   if (!isMobile) expect((await rail.boundingBox())?.y).toBe(sticky?.y);
-  const search=bar.getByLabel("Wyszukaj instrument");
+  const search=bar.getByRole(isMobile?"button":"combobox",{name:"Wyszukaj instrument"});
   await expect(search).toBeVisible();
   await bar.getByRole("button",{name:"Przełącz motyw"}).click();
   await expect(page.locator(".shell")).toHaveAttribute("data-theme","light");
   await search.click();
   if (isMobile) {
-    await expect(page.locator("#public-market-search")).toBeFocused();
-    await expect(page).toHaveURL(/\/rynki$/);
+    await expect(bar.getByRole("combobox",{name:"Wyszukaj instrument"})).toBeFocused();
+    await expect(page).toHaveURL(/\/analityka$/);
+    await page.keyboard.press("Escape");
+    await expect(search).toBeFocused();
   } else {
     await expect(bar.getByRole("listbox")).toBeVisible();
   }

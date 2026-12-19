@@ -4,6 +4,7 @@ import { type createWorkspaceRail, WorkspaceRailHead, RailSymbol, RailMore } fro
 import { NavIcon } from "../NavIcon";
 import { InstrumentLookup } from "../InstrumentLookup";
 import { Wordmark } from "../Wordmark";
+import { AccountBadge, NotificationButton, type AccountSummary } from "../workspace-account";
 import { MobileTopBar } from "../MobileTopBar";
 import { catalog } from "../simulator";
 import { marketPath, workspacePaths, type MarketRoute } from "../market-route";
@@ -102,7 +103,7 @@ export function MobileNavigation(props: NavigationProps) {
     </nav>
   );
 }
-export function WorkspaceHeader(props: NavigationProps & { mobileHeaderRef?:(element:HTMLElement)=>void }) {
+export function WorkspaceHeader(props: NavigationProps & { mobileHeaderRef?:(element:HTMLElement)=>void; account:AccountSummary; onNotifications:()=>void }) {
   const { model, router } = props;
   const { s } = model;
   const { href, open, navigate } = router;
@@ -125,6 +126,7 @@ export function WorkspaceHeader(props: NavigationProps & { mobileHeaderRef?:(ele
         <InstrumentLookup catalog={catalog} navigate={navigate} searchAll={showSearch} />
         <p>{s.dataSource() === "spot" && (s.route.kind() === "home" || s.route.kind() === "instrument") ? "KATALOG: SYMULACJA" : "DANE SYNTETYCZNE"}</p>
         <div class="top-actions public-top-actions">
+          <AccountBadge summary={props.account}/><NotificationButton onOpen={props.onNotifications}/>
           <IconButton type="button" aria-label="Przełącz motyw" onClick={model.toggleTheme}>
             <NavIcon name={s.theme() === "dark" ? "sun" : "moon"} />
           </IconButton>
@@ -135,6 +137,7 @@ export function WorkspaceHeader(props: NavigationProps & { mobileHeaderRef?:(ele
         theme={s.theme()}
         onTheme={model.toggleTheme}
         onSearch={() => showSearch()}
+        lookup={{catalog,navigate,searchAll:showSearch}} account={props.account} onNotifications={props.onNotifications}
       />
     </>
   );

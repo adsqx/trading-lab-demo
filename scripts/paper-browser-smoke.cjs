@@ -92,15 +92,30 @@ async function submit(page,side,qty) {
       return route.continue();
     });
     await context.routeWebSocket(/^wss?:\/\//,ws=>ws.close());
-    const a=await context.newPage(), b=await context.newPage();
-    a.on('pageerror',err=>appErrors.push(String(err))); b.on('pageerror',err=>appErrors.push(String(err)));
+    const a=await context.newPage(), b=await context.newPage(), home=await context.newPage();
+    for(const page of [a,b,home]) page.on('pageerror',err=>appErrors.push(String(err)));
+    const homeApi=[];
+    home.on('request',req=>{
+      if(req.url().startsWith(localApi))homeApi.push(req.method()+' '+req.url().slice(localApi.length));
+    });
+    const badge=home.locator('.mobile-topbar .workspace-account-badge');
+    const activity=home.getByRole('region',{name:'Portfel i aktywność'});
+    await home.goto(base+'/');
+    await expect(badge).toContainText('Niedostępne');
+    assert.deepEqual(homeApi,['GET events'],'Dashboard must not initialize a new portfolio');
 
     await handoff(a,'Kup'); await ready(a,'10000');
     await b.goto(base+'/zlecenia'); await ready(b,'10000');
+    await home.reload();
+    await expect(badge).toContainText(/10\s?000 USDT/);
+    assert.deepEqual(homeApi,['GET events','GET events'],'Reload must reuse the signed session through SSE');
     const before = await read(b);
     await submit(a,'buy','1');
     await expect(panel(a).getByRole('alert')).toContainText('Nie ma potwierdzenia zapisu');
     await ready(b,'7000');
+    await expect(badge).toContainText(/7\s?000 USDT/);
+    await expect(activity).toContainText('Kupno · ETHUSDT');
+    assert.deepEqual(homeApi,['GET events','GET events'],'One existing SSE stream must update the visible Dashboard');
     await expect(panel(b).getByText('Kupno · ETHUSDT',{exact:true})).toHaveCount(1);
     const committed = await read(b);
     assert.equal(committed.version,before.version+1);
@@ -122,6 +137,12 @@ async function submit(page,side,qty) {
     await submit(a,'sell','0,4');
     await expect(panel(a).getByRole('status')).toContainText('Zapisano w symulacji');
     await ready(b,'8200');
+    await expect(badge).toContainText(/8\s?200 USDT/);
+    await expect(activity).toContainText('Sprzedaż · ETHUSDT');
+    await home.reload();
+    await expect(badge).toContainText(/8\s?200 USDT/);
+    assert.deepEqual(homeApi,['GET events','GET events','GET events']);
+    console.log('Dashboard updates over existing SSE and reloads without creating a session or submitting anything.');
     await expect(panel(b).getByText('Sprzedaż · ETHUSDT',{exact:true})).toHaveCount(1);
     const afterSale=await read(b);
     assert.equal(afterSale.version, 2);
