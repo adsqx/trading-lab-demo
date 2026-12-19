@@ -83,7 +83,7 @@ export class PaperTransportError extends Error {
   }
 }
 
-export type PaperEventStatus = "connecting" | "connected" | "retrying";
+export type PaperEventStatus = "connecting" | "connected" | "retrying" | "unavailable";
 type PaperEndpoint = "/api/paper/session" | "/api/paper/orders";
 type Listener = {
   status(status: PaperEventStatus): void;
@@ -123,7 +123,7 @@ export class PaperClient {
     const stream = new EventSource("/api/paper/events");
     this.stream = stream;
     stream.onopen = () => { if (this.stream === stream) listener.status("connected"); };
-    stream.onerror = () => { if (this.stream === stream) listener.status("retrying"); };
+    stream.onerror = () => { if (this.stream === stream) listener.status(stream.readyState === EventSource.CLOSED ? "unavailable" : "retrying"); };
     stream.addEventListener("portfolio", event => {
       if (this.stream !== stream || typeof event.data !== "string" || event.data.length > 150_000) return;
       let raw: unknown;

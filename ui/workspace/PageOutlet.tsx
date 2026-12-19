@@ -2,6 +2,8 @@ import { lazy, Show } from "solid-js";
 import { AnalyticsContext, AnalyticsWidgets, type AnalyticsWorkspace } from "../AnalyticsPage";
 import { DiagnosticsPanel } from "../DiagnosticsPanel";
 import { MarketPulse } from "../MarketPulse";
+import { DashboardAccount } from "../workspace-account";
+import type { PaperWorkspaceAccount } from "../paper/workspace-account";
 import { DashboardInsights, type Insight } from "../dashboard-insights";
 import { WorkflowFan } from "../workflow-fan";
 import { DashboardDiscovery } from "../dashboard-discovery";
@@ -33,6 +35,7 @@ export function PageOutlet(props: {
   model: WorkspaceModel;
   router: WorkspaceRouter;
   analytics: AnalyticsWorkspace;
+  account: PaperWorkspaceAccount;
 }) {
   const { model, router } = props;
   const { s, symbol, market } = model;
@@ -50,6 +53,7 @@ export function PageOutlet(props: {
   return (
     <>
       <Show when={s.route.kind() === "home"}>
+        <DashboardAccount summary={props.account.summary} href={href} open={open}/>
         <MarketPulse
           symbols={model.symbols}
           favorites={model.popular}
@@ -80,7 +84,7 @@ export function PageOutlet(props: {
         <div hidden={s.route.kind() !== "chat"}><DemoChat /></div>
       </Show>
       <Show when={s.route.kind() === "orders"}>
-        <PaperPanel />
+        <PaperPanel account={props.account} />
       </Show>
       <Show when={s.route.kind() === "analytics"}>
         <AnalyticsWidgets

@@ -4,15 +4,14 @@ import { Button, Input, Select, Toggle } from "../controls";
 import { SurfaceDialog } from "../BottomSheet";
 import {
   PaperClient, paperQuantity, PaperTransportError, readPaperRetry, savePaperRetry,
-  type PaperEventStatus, type PaperFill, type PaperOrder, type PaperPortfolio,
+  type PaperFill, type PaperOrder,
 } from "./client";
 import {isPaperSymbol, paperSymbols, readPaperIntent, type PaperSide, type PaperSymbol} from "./intent";
+import type { PaperWorkspaceAccount } from "./workspace-account";
 import "./paper.css";
 
 type PaperState = {
-  readiness: "loading" | "ready" | "unavailable";
-  stream: PaperEventStatus;
-  portfolio: PaperPortfolio | null;
+  verified: boolean;
   symbol: PaperSymbol;
   side: PaperSide;
   quantity: string;
@@ -38,68 +37,49 @@ const stamp = new Intl.DateTimeFormat("pl-PL", {dateStyle:"short", timeStyle:"me
 const uncertainCopy = "Nie ma potwierdzenia zapisu. Ponów to samo zlecenie bez ryzyka powielenia albo sprawdź historię.";
 const sideName = (side: PaperSide) => side === "buy" ? "Kupno" : "Sprzedaż";
 
-export default function PaperPanel() {
+export default function PaperPanel(props: { account: PaperWorkspaceAccount }) {
+  const account=props.account, session=account.s;
   const client = new PaperClient();
   const intent = readPaperIntent(window.location.search);
   const state = createSolidStore<PaperState>({
-    readiness:"loading", stream:"connecting", portfolio:null,
-    symbol:intent.symbol, side:intent.side, quantity:"", pending:null, status:"idle", message:"", error:"",
+    verified:false, symbol:intent.symbol, side:intent.side, quantity:"", pending:null, status:"idle", message:"", error:"",
   }, "paper-order-panel");
   const s = state.store, draft = s.$draft;
   let active = true;
   let refreshing = false;
-  onMount(() => { void refresh(true); });
+  onMount(() => { void refresh(); });
   onCleanup(() => { active = false; client.dispose(); state.destroy(); });
 
-  function reconcile(portfolio: PaperPortfolio) {
-    const current = s.portfolio();
-    if (active && current?.portfolioId === portfolio.portfolioId && portfolio.version > current.version) {
-      draft.portfolio = portfolio;
-    }
-  }
-
-  async function refresh(showLoading = false) {
+  let lastSessionId: string | null = null;
+  async function refresh() {
     if (refreshing) return;
     refreshing = true;
-    if (showLoading) draft.readiness = "loading";
     try {
-      const portfolio = await client.session();
+      const portfolio = await account.refresh();
       if (!active) return;
-      const previous = s.portfolio();
-      if (s.readiness() !== "ready" || previous?.portfolioId !== portfolio.portfolioId) {
+      if (lastSessionId !== portfolio.portfolioId) {
         const retry = readPaperRetry(portfolio.portfolioId);
         state.batch(() => {
-          draft.portfolio = portfolio;
-          draft.readiness = "ready";
+          draft.verified = true;
           draft.pending = retry;
           draft.status = retry ? "uncertain" : "idle";
           draft.error = retry ? uncertainCopy : "";
-          if (previous && previous.portfolioId !== portfolio.portfolioId) {
-            draft.message = "Odczytano inną sesję portfela. Nie ponowiłem poprzedniego zlecenia.";
-          }
+          if (lastSessionId) draft.message = "Odczytano inną sesję portfela. Nie ponowiłem poprzedniego zlecenia.";
         });
+        lastSessionId = portfolio.portfolioId;
         if (!retry) savePaperRetry(null);
-        client.watch({
-          status(status) { if (active) draft.stream = status; },
-          portfolio:reconcile,
-        });
       } else {
-        reconcile(portfolio);
         draft.message = "Odczytano bieżący stan portfela.";
       }
     } catch {
-      if (!active) return;
-      if (s.readiness() === "ready") draft.error = "Nie udało się odczytać bieżącego stanu. Wyświetlam ostatni zapis.";
-      else draft.readiness = "unavailable";
-    } finally {
-      refreshing = false;
-    }
+      if (active && session.readiness() === "ready") draft.error = "Nie udało się odczytać bieżącego stanu. Wyświetlam ostatni zapis.";
+    } finally { refreshing = false; }
   }
 
   function preview(event: SubmitEvent) {
     event.preventDefault();
-    if (s.readiness() !== "ready" || s.status() !== "idle") return;
-    const portfolioId = s.portfolio()?.portfolioId;
+    if (!s.verified() || session.readiness() !== "ready" || s.status() !== "idle") return;
+    const portfolioId = lastSessionId === session.portfolio()?.portfolioId ? lastSessionId : null;
     if (!portfolioId) return;
     const quantity = paperQuantity(s.quantity());
     if (!quantity) {
@@ -124,34 +104,42 @@ export default function PaperPanel() {
     draft.pending = null;
     draft.status = "idle";
     draft.message = `${sideName(fill.side)} · ${fmt(fill.quantity)} ${fill.symbol} · ${fmt(fill.price)} USDT za jednostkę. Zapisano w symulacji.`;
+    account.notice(draft.message);
     queueMicrotask(() => document.getElementById("paper-quantity")?.focus({preventScroll:true}));
   }
 
   async function execute() {
     const pending = s.pending();
-    if (!pending || (s.status() !== "confirm" && s.status() !== "uncertain") || s.readiness() !== "ready") return;
+    if (!pending || (s.status() !== "confirm" && s.status() !== "uncertain") || session.readiness() !== "ready") return;
     draft.status = "sending";
     draft.error = "";
     savePaperRetry(pending);
+    account.markPending("sending");
     try {
       const result = await client.order(pending);
-      if (!active) return;
-      if (s.portfolio()?.portfolioId !== pending.expectedPortfolioId) return;
+      if (session.portfolio()?.portfolioId !== pending.expectedPortfolioId) return;
       savePaperRetry(null);
-      reconcile(result.portfolio);
-      completed(result.fill);
+      account.markPending("none");
+      account.reconcile(result.portfolio);
+      if (active) completed(result.fill);
     } catch (error) {
-      if (!active) return;
+      if (session.portfolio()?.portfolioId !== pending.expectedPortfolioId) return;
+      if (!active) { account.markPending("uncertain"); return; }
       if (!(error instanceof PaperTransportError) || error.uncertain) {
+        account.markPending("uncertain");
         draft.status = "uncertain";
         draft.error = uncertainCopy;
         return;
       }
       savePaperRetry(null);
+      account.markPending("none");
       draft.status = "idle";
       draft.pending = null;
       draft.error = errorCopy[error.code] ?? "Nie udało się wykonać symulacji. Spróbuj ponownie.";
-      if (error.code === "SESSION_REQUIRED" || error.code === "PORTFOLIO_CHANGED") draft.readiness = "unavailable";
+      account.notice(draft.error);
+      if (error.code === "SESSION_REQUIRED" || error.code === "PORTFOLIO_CHANGED") {
+        draft.verified=false; lastSessionId=null; account.invalidate();
+      }
     }
   }
 
@@ -161,17 +149,17 @@ export default function PaperPanel() {
       <h2 id="paper-title">Portfel testowy</h2>
       <p>Wirtualne środki. Transakcje zapisują się tylko w tym symulatorze. Nic nie jest wysyłane na giełdę.</p>
     </header>
-    <Show when={s.readiness() === "loading"}><p role="status">Sprawdzam dostępność portfela…</p></Show>
-    <Show when={s.readiness() === "unavailable"}>
+    <Show when={session.readiness() === "loading" || session.readiness() === "ready" && !s.verified()}><p role="status">Sprawdzam dostępność portfela…</p></Show>
+    <Show when={session.readiness() === "unavailable"}>
       <p role="status">{s.error() || "Tu działa tylko podgląd rynku. Do zapisu symulowanych transakcji potrzebny jest serwer Bun."}</p>
-      <Button type="button" onClick={()=>void refresh(true)}>Sprawdź połączenie</Button>
+      <Button type="button" onClick={()=>void refresh()}>Sprawdź połączenie</Button>
     </Show>
-    <Show when={s.readiness() === "ready" && s.portfolio()}>{portfolio=>
+    <Show when={s.verified() && session.readiness() === "ready" && session.portfolio()}>{portfolio=>
       <>
         <div class="paper-status">
           <div><small>Wirtualne saldo</small><strong>{fmt(portfolio().cash)} USDT</strong></div>
           <div><small>Synchronizacja portfela</small>
-            <span>{s.stream() === "connected" ? "Połączono" : s.stream() === "connecting" ? "Łączenie…" : "Ponawiam połączenie"}</span>
+            <span>{session.stream() === "connected" ? "Połączono" : session.stream() === "connecting" ? "Łączenie…" : "Ponawiam połączenie"}</span>
           </div>
           <Button type="button" disabled={s.status()==="sending"} onClick={()=>void refresh()}>Odśwież portfel</Button>
         </div>

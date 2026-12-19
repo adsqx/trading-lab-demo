@@ -1,4 +1,6 @@
 import { onMount, onCleanup } from "solid-js";
+import { createPaperWorkspaceAccount } from "./paper/workspace-account";
+import { WorkspaceNotifications, createWorkspaceNotifications } from "./workspace-account";
 import { AppShell } from "./AppShell";
 import { rememberInstrumentView } from "./dashboard-discovery";
 import { fixedWorkspaceLayout, fixedWorkspaceLink } from "./fixed-workspace";
@@ -12,6 +14,8 @@ import { MobileNavigation, WorkspaceHeader, WorkspaceSidebar } from "./workspace
 import { ContextOutlet, PageOutlet, contextKindFor } from "./workspace/PageOutlet";
 
 export function PublicDemo() {
+  const account = createPaperWorkspaceAccount();
+  const notifications = createWorkspaceNotifications();
   const model = createWorkspaceModel();
   const { s, sheet } = model;
   const layout = createWorkspaceLayout(model);
@@ -53,7 +57,8 @@ export function PublicDemo() {
       panelRef={layout.panelRef}
       scrollRef={layout.scrollRef}
       onScroll={layout.onScroll}
-      header={<WorkspaceHeader model={model} router={router} mobileHeaderRef={layout.headerRef} />}
+      header={<WorkspaceHeader model={model} router={router} mobileHeaderRef={layout.headerRef}
+        account={account.summary} onNotifications={notifications.open} />}
       left={<WorkspaceSidebar model={model} router={router} leftRail={leftRail} />}
       context={<ContextOutlet model={model} analytics={analytics} />}
       contextLabel={context() === "analytics" ? "Kontekst analityki" : "Kontekst rynku"}
@@ -71,7 +76,8 @@ export function PublicDemo() {
         ),
       }}
     >
-      <PageOutlet model={model} router={router} analytics={analytics} />
+      <WorkspaceNotifications open={notifications.visible()} dismiss={notifications.close} summary={account.summary}/>
+      <PageOutlet model={model} router={router} analytics={analytics} account={account} />
     </AppShell>
   );
 }

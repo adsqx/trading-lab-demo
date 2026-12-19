@@ -5,19 +5,25 @@ import { catalogQuery, lastQuery } from "./market-queries";
 import type { Instrument } from "./market-catalog";
 import { marketPath } from "./market-route";
 
-type Props = {
+export type InstrumentLookupProps = {
   catalog:Instrument[];
   navigate:(path:string)=>void;
   searchAll:(query:string)=>void;
+  idPrefix?:string;
+  mobile?:boolean;
+  onEscape?:()=>void;
 };
 
 /** A local, read-only instrument lookup; typing never contacts the exchange. */
-export function InstrumentLookup(props:Props){
+export function InstrumentLookup(props:InstrumentLookupProps){
   let form!:HTMLFormElement, input!:HTMLInputElement;
-  const {store:s}=createSolidStore({open:false,lookupText:"",index:0},"instrument-lookup");
+  // Named stores replace prior owners; the mobile and desktop instances must not share a name.
+  const box=createSolidStore({open:false,lookupText:"",index:0},(props.idPrefix??"instrument")+"-lookup");
+  const s=box.store;
   const d=s.$draft;
   const lookup=lastQuery((rows:Instrument[])=>lastQuery(catalogQuery(rows).suggest));
   const results=()=>lookup(props.catalog)(s.lookupText());
+  const id=(part:string)=>(props.idPrefix??"instrument")+"-"+part;
   const dismiss=()=>{d.open=false;d.index=0;};
   const go=(item?:Instrument)=>{
     const query=s.lookupText().trim();
@@ -25,23 +31,24 @@ export function InstrumentLookup(props:Props){
     if(item)props.navigate(marketPath(item.symbol));else props.searchAll(query);
   };
   const shortcut=(event:KeyboardEvent)=>{
-    if(!event.ctrlKey&&!event.metaKey||event.key.toLowerCase()!=="k"||!form.getClientRects().length)return;
+    if(props.mobile||!event.ctrlKey&&!event.metaKey||event.key.toLowerCase()!=="k"||!form.getClientRects().length)return;
     event.preventDefault();input.focus();input.select();d.open=true;
   };
-  onMount(()=>{window.addEventListener("keydown",shortcut);});
-  onCleanup(()=>window.removeEventListener("keydown",shortcut));
-  return <form class="instrument-lookup" role="search" ref={form}
+  onMount(()=>{if(!props.mobile)window.addEventListener("keydown",shortcut);});
+  onCleanup(()=>{window.removeEventListener("keydown",shortcut);box.destroy();});
+  return <form class="instrument-lookup" role="search" aria-label={props.mobile?"Wyszukiwanie mobilne":"Wyszukiwanie instrumentów"} ref={form}
+    onKeyDown={e=>{if(e.key==="Escape"&&props.onEscape){e.preventDefault();e.stopPropagation();dismiss();d.lookupText="";props.onEscape();}}}
     onFocusOut={e=>{if(!form.contains(e.relatedTarget as Node|null))dismiss();}}
     onSubmit={e=>{e.preventDefault();go(results()[s.index()]);}}>
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
     <SearchField ref={element=>{input=element;}} aria-label="Wyszukaj instrument" type="search" role="combobox" autocomplete="off" spellcheck={false}
-      aria-expanded={s.open()} aria-autocomplete="list" aria-controls="instrument-suggestions"
-      aria-activedescendant={s.open()&&results()[s.index()]?"instrument-option-"+s.index():undefined}
+      aria-expanded={s.open()} aria-autocomplete="list" aria-controls={id("suggestions")}
+      aria-activedescendant={s.open()&&results()[s.index()]?id("option-"+s.index()):undefined}
       placeholder="Wyszukaj instrument" maxLength={70} value={s.lookupText()}
       onFocus={()=>d.open=true} onClick={()=>d.open=true}
       onInput={e=>{d.index=0;d.lookupText=e.currentTarget.value;d.open=true;}}
       onKeyDown={e=>{
-        if(e.key==="Escape"){e.preventDefault();dismiss();input.blur();return;}
+        if(e.key==="Escape"){if(!props.onEscape){e.preventDefault();dismiss();input.blur();}return;}
         if(e.key!=="ArrowDown"&&e.key!=="ArrowUp")return;
         e.preventDefault();const count=results().length;
         if(!s.open()){d.open=true;return;}
@@ -54,13 +61,13 @@ export function InstrumentLookup(props:Props){
         <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 5l10 10M15 5 5 15"/></svg>
       </IconButton>
     </Show>
-    <Show when={!s.open()&&!s.lookupText()}><kbd>Ctrl K</kbd></Show>
+    <Show when={!props.mobile&&!s.open()&&!s.lookupText()}><kbd>Ctrl K</kbd></Show>
     <Show when={s.open()}>
       <div class="lookup-popover" onMouseDown={e=>e.preventDefault()}>
         <span class="lookup-caption">{s.lookupText().trim()?"Wyniki wyszukiwania":"Instrumenty"}</span>
-        <div id="instrument-suggestions" role="listbox" aria-label="Instrumenty">
+        <div id={id("suggestions")} role="listbox" aria-label="Instrumenty">
           <For each={results()} fallback={<p>Brak pasujących instrumentów</p>}>{(item,index)=>
-            <ActionSurface type="button" role="option" id={"instrument-option-"+index()} tabindex="-1"
+            <ActionSurface type="button" role="option" id={id("option-"+index())} tabindex="-1"
               aria-selected={index()===s.index()} onClick={()=>go(item)}>
               <b>{item.symbol}</b><span>{item.baseAsset} / {item.quoteAsset}</span>
             </ActionSurface>
