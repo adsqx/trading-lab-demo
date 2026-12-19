@@ -48,9 +48,10 @@ export function PublicDemo() {
       route={s.route.kind()}
       compactHeader={s.compact()}
       phone={s.phone()}
+      panelRef={layout.panelRef}
       scrollRef={layout.scrollRef}
       onScroll={layout.onScroll}
-      header={<WorkspaceHeader model={model} router={router} />}
+      header={<WorkspaceHeader model={model} router={router} mobileHeaderRef={layout.headerRef} />}
       left={<WorkspaceSidebar model={model} router={router} leftRail={leftRail} />}
       context={<ContextOutlet model={model} analytics={analytics} />}
       contextLabel={context() === "analytics" ? "Kontekst analityki" : "Kontekst rynku"}
