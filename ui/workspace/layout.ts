@@ -8,6 +8,7 @@ export function createWorkspaceLayout(model: WorkspaceModel) {
   const mode = () => layoutForViewport(variant.value(), model.s.phone());
   const motion = createHeaderMotion(model.setCompact);
   let panel: HTMLDivElement | undefined;
+  let viewport: HTMLDivElement | undefined;
   let header: HTMLElement | undefined;
 
   function select(value: LayoutVariant) {
@@ -16,9 +17,9 @@ export function createWorkspaceLayout(model: WorkspaceModel) {
   }
 
   function onScroll() {
-    if (!panel || isEdgeLayout(mode()) || !model.s.phone() || model.sheet()) return;
-    if (panel.scrollTop >= 12 && !motion.desired()) void motion.animate(true, header, panel);
-    else if (panel.scrollTop <= 2 && motion.desired()) void motion.animate(false, header, panel);
+    if (!viewport || isEdgeLayout(mode()) || !model.s.phone() || model.sheet()) return;
+    if (viewport.scrollTop >= 12 && !motion.desired()) void motion.animate(true, header, panel);
+    else if (viewport.scrollTop <= 2 && motion.desired()) void motion.animate(false, header, panel);
   }
 
   onMount(() => {
@@ -38,9 +39,9 @@ export function createWorkspaceLayout(model: WorkspaceModel) {
   let bookmark: { symbol: string; top: number; compact: boolean; query: string } | undefined;
 
   function remember(symbol: string) {
-    const link = panel?.querySelector<HTMLAnchorElement>('.directory-link[href^="/rynki/' + CSS.escape(symbol) + '"]');
-    bookmark = link && panel ? {
-      symbol, top: model.s.phone() ? panel.scrollTop : window.scrollY,
+    const link = viewport?.querySelector<HTMLAnchorElement>('.directory-link[href^="/rynki/' + CSS.escape(symbol) + '"]');
+    bookmark = link && viewport ? {
+      symbol, top: viewport.scrollTop,
       compact: model.s.compact(), query: model.s.search(),
     } : undefined;
   }
@@ -48,10 +49,10 @@ export function createWorkspaceLayout(model: WorkspaceModel) {
   function restore() {
     const saved = bookmark;
     bookmark = undefined;
-    if (!saved || !panel || saved.query !== model.s.search()) return false;
-    const scroller = model.s.phone() ? panel : window;
+    if (!saved || !viewport || saved.query !== model.s.search()) return false;
+    const scroller = viewport;
     if (model.s.phone() && !isEdgeLayout(mode())) motion.snap(saved.compact);
-    const list = panel.querySelector<HTMLElement>(".markets-list");
+    const list = scroller.querySelector<HTMLElement>(".markets-list");
     const index = model.matches().findIndex(item => item.symbol === saved.symbol);
     if (!list || index < 0) return false;
     // A remounted virtual list may not have its full height until layout.
@@ -65,8 +66,7 @@ export function createWorkspaceLayout(model: WorkspaceModel) {
 
   function reset() {
     motion.snap(false);
-    panel?.scrollTo({ top: 0, behavior: "instant" });
-    window.scrollTo({ top: 0, behavior: "instant" });
+    viewport?.scrollTo({ top: 0, behavior: "instant" });
   }
   return {
     variant,
@@ -78,6 +78,9 @@ export function createWorkspaceLayout(model: WorkspaceModel) {
     restore,
     panelRef(element: HTMLDivElement) {
       panel = element;
+    },
+    scrollRef(element: HTMLDivElement) {
+      viewport = element;
     },
     headerRef(element: HTMLElement) {
       header = element;

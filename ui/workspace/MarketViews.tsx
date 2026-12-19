@@ -15,14 +15,13 @@ import { SpotMode, spotPriceStatus } from "./SpotMode";
 export function MarketDirectory(props: {
   model: WorkspaceModel;
   router: WorkspaceRouter;
-  expanded: boolean;
 }) {
   const { s, matches, search, sort } = props.model;
   const view = createMarketWindow(() => matches().length);
   const { href, open } = props.router;
   return (
     <section
-      class={props.expanded ? "markets-directory-panel workspace-route-flow" : undefined}
+      class="markets-directory-panel"
       aria-label="Rynki w symulatorze"
     >
       <div class="markets-menu markets-full public-market-list">
@@ -71,7 +70,6 @@ export function MarketPanel(props: { model: WorkspaceModel; router: WorkspaceRou
   };
   const live = () => s.dataSource() === "spot";
   const values = () => live() ? spot().ticker : market();
-  const book = () => live() ? spot().book : market();
   const status = () => live() ? spotPriceStatus(spot()) : "symulacja";
   return (
     <>
@@ -121,6 +119,19 @@ export function MarketPanel(props: { model: WorkspaceModel; router: WorkspaceRou
             </div>
           }</Show>
         </section>
+
+      </Show>
+    </>
+  );
+}
+
+
+/** Context widget for both terminal routes; source and instrument are live inputs. */
+export function MarketDepth(props: { model: WorkspaceModel }) {
+  const { market, spot, s } = props.model;
+  const live = () => s.dataSource() === "spot";
+  const book = () => live() ? spot().book : market();
+  return (
         <section class="card public-depth">
           <header class="card-head">
             <b>Arkusz zleceń</b>
@@ -154,7 +165,5 @@ export function MarketPanel(props: { model: WorkspaceModel; router: WorkspaceRou
             <p class="spot-mode-note">{spot().bookStale ? "Nieaktualny odczyt: " : "Ostatni odczyt: "}<time datetime={new Date(spot().bookAt!).toISOString()}>{new Date(spot().bookAt!).toLocaleTimeString("pl-PL")}</time></p>
           </Show>
         </section>
-      </Show>
-    </>
   );
 }

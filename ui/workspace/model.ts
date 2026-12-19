@@ -11,6 +11,7 @@ type State = {
   route: MarketRoute;
   phone: boolean;
   compact: boolean;
+  visitedChat: boolean;
   theme: "dark" | "light";
   interval: ChartInterval;
   dataSource: "demo" | "spot";
@@ -31,6 +32,7 @@ export function createWorkspaceModel() {
       route: { kind: "home" },
       phone: false,
       compact: false,
+      visitedChat: false,
       theme: "dark",
       interval: "5m",
       dataSource: "demo",
@@ -93,6 +95,7 @@ export function createWorkspaceModel() {
     sheet: () => s.phone() && s.route.kind() === "instrument",
     setRoute(route: MarketRoute) {
       draft.route = route;
+      if (route.kind === "chat") draft.visitedChat = true;
     },
     setPhone(phone: boolean) {
       draft.phone = phone;

@@ -104,20 +104,5 @@
   .phone-nav .lab-nav-icon { width: 21px; height: 21px; margin-bottom: 3px; }
 }
 
-/* Routed workspaces keep their feature mounted without showing it on the other route. */
-.shell[data-route="chat"] .trade-host,
-.shell[data-route="orders"] .chat-host { display: none; }
-
-@media (min-width: 621px) {
-  .shell:is([data-route="chat"], [data-route="orders"]) .right {
-    grid-column: 2 / -1;
-    grid-row: 1;
-    display: flex;
-    padding: 20px clamp(13px,1.9vw,28px) 25px;
-  }
-  .workspace-route-intro, .shell[data-route="chat"] .chat-host,
-  .shell[data-route="orders"] .trade-host { width: min(100%, 950px); }
-}
-
 /* Move the header and rounded panel together; commit height once at the end. */
 .mobile-topbar.mobile-topbar-transform { transition: none; }

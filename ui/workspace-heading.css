@@ -1,136 +1,16 @@
-/* Keep the original Markets intro box model but never draw a card around a page title. */
-.shell[data-theme] .market-directory-heading {
-  background:transparent;border-color:transparent;border-radius:0;box-shadow:none;overflow:visible;
+.workspace-heading {
+  min-width:0;display:flex;align-items:end;justify-content:space-between;gap:12px;
+  padding:0 0 12px;border:0;background:transparent;
 }
-.shell .market-directory-heading h1:focus {outline:none;}
-
-.shell .market-directory-heading .workspace-heading-description {position:relative;}
-.shell .market-directory-heading .workspace-heading-description p {
-  font-size:.88rem;line-height:1.5;max-width:62ch;
+.workspace-heading-body {min-width:0;}
+.workspace-heading h1 {
+  margin:4px 0 2px;color:var(--ink);font-size:clamp(1.7rem,2.4vw,2.9rem);
+  line-height:1.04;font-weight:720;letter-spacing:-.055em;overflow-wrap:anywhere;
 }
-.shell .market-directory-heading .workspace-heading-reference {visibility:hidden;}
-.shell .market-directory-heading .workspace-heading-copy {position:absolute;inset:0 auto auto 0;}
-/* Shared gap from the real heading row to the first content surface. Different
-   pages can paint their surface around this padding, but not move the opening. */
-.shell[data-theme][data-route][data-ui-layout] .layout:has(> .workspace-heading) {
-  --workspace-content-start:12px;--workspace-content-inline:0px;
-}
-.shell[data-theme][data-route][data-ui-layout=obecny] .layout:has(> .workspace-heading) {
-  --workspace-content-start:22px;--workspace-content-inline:var(--directory-pad);
-}
-.shell[data-theme][data-route][data-ui-layout] .layout:has(> .workspace-heading) .workspace-route-flow {
-  padding-block-start:var(--workspace-content-start);
-}
- .shell[data-theme][data-route][data-ui-layout] .layout:has(> .workspace-heading) .workspace-route-flow:not([data-workspace-secondary]) {
-  padding-inline:var(--workspace-content-inline);
-}
-.shell .workspace-route-flow > .quote-status:first-child {margin-block-start:0;}
-@media (min-width:621px) {
-  .shell[data-route][data-theme][data-ui-layout=obecny]:has(.layout > .workspace-heading) {
-    --directory-hero-h:clamp(169.4px,16.8vw,248.5px);
-  }
-  .shell[data-route][data-theme][data-ui-layout] > .workspace-page-frame > :where(.desktop-content-window) > .layout:has(> .workspace-heading) {
-    width:100%;margin-inline:0;padding-block-start:0;row-gap:0;
-    grid-template-rows:auto minmax(0,1fr);
-  }
-  .shell[data-route][data-theme][data-ui-layout=obecny] > .workspace-page-frame > :where(.desktop-content-window) > .layout:has(> .workspace-heading) {
-    padding-inline:0;
-  }
-  .shell[data-theme][data-route][data-ui-layout] .layout > .workspace-heading {
-    grid-area:1 / 1 / 2 / -1;align-self:start;min-width:0;
-  }
-  .shell[data-left-rail][data-theme][data-route][data-ui-layout] .layout:has(> .workspace-left-rail) > .workspace-heading {
-    grid-column:2 / -1;
-  }
-  .shell[data-theme][data-route][data-ui-layout=wczesniejszy] .layout > .workspace-heading {padding-block-start:20px;}
-  .shell[data-theme][data-route][data-ui-layout] > .workspace-page-frame > :where(.desktop-content-window) > .layout:has(> .workspace-heading) > :is(.workspace-left-rail,.content,.right,.analytics-context) {
-    grid-row:2;margin-block-start:0;
-  }
-  .shell.public-demo[data-theme][data-route] > .workspace-page-frame > :where(.desktop-content-window) > .layout:has(> .workspace-heading):not(:has(> .workspace-left-rail)) > .content {
-    grid-column:1 / -1;
-  }
-  .shell[data-theme][data-route][data-ui-layout] > .workspace-page-frame > :where(.desktop-content-window) > .layout:has(> .workspace-heading) > .workspace-left-rail {
-    padding-block-start:20px;
-  }
-  .shell[data-left-rail][data-theme][data-route][data-ui-layout] .layout:has(> .workspace-heading):has(> .workspace-left-rail)::after {
-    grid-row-start:2;inset-block-start:0;
-  }
-}
-@media (min-width:621px) and (max-width:1050px) {
-  .shell[data-route=analytics][data-theme][data-ui-layout] > .workspace-page-frame > :where(.desktop-content-window) > .layout:has(> .workspace-heading) {
-    grid-template-rows:auto auto 1fr;
-  }
-  .shell[data-route=analytics][data-theme][data-ui-layout] > .workspace-page-frame > :where(.desktop-content-window) > .layout:has(> .workspace-heading) > .workspace-left-rail {
-    grid-row:2 / span 2;
-  }
-  .shell[data-route=analytics][data-theme][data-ui-layout] > .workspace-page-frame > :where(.desktop-content-window) > .layout:has(> .workspace-heading) > .analytics-context {
-    grid-row:3;--workspace-content-start:14px;
-  }
-}
-@media (max-width:620px) {
-  .shell[data-route][data-theme][data-ui-layout=obecny]:not([data-layout-surface]) > .workspace-page-frame > :where(.desktop-content-window) > .layout:has(> .workspace-heading) {
-    padding-block-start:0;
-  }
-  .shell[data-theme][data-route] .layout > .workspace-heading {
-    --directory-hero-h:clamp(197.4px,54.6vw,252px);
-  }
-  .shell[data-theme][data-route][data-ui-layout=wczesniejszy] .layout > .workspace-heading {
-    margin:9px var(--directory-pad) 0;
-  }
-  .shell[data-theme][data-route][data-ui-layout] .layout:has(> .workspace-heading) {
-    --workspace-content-inline:var(--directory-pad);
-  }
-  .shell[data-theme][data-route][data-layout-surface][data-ui-layout] .layout:has(> .workspace-heading) {
-    --workspace-content-start:21px;
-  }
-  /* The 1px top rule is still part of the rounded mobile surface. */
-  .shell[data-theme][data-route][data-ui-layout=obecny]:not([data-layout-surface]) .layout:has(> .workspace-heading) .markets-directory-panel {
-    padding-block-start:calc(var(--workspace-content-start) - 1px);
-  }
-  .shell .market-directory-heading .workspace-heading-description p {
-    font-size:.85rem;max-width:100%;
-  }
-}
-
-@media (min-width:621px) {
-  /* Utility pages and Earlier Analytics pin the rail to the workspace top,
-     independent of the shared title in the content lane. */
-  .shell[data-theme][data-ui-layout][data-route]:is([data-route=orders],[data-route=chat],[data-route=analytics][data-ui-layout=wczesniejszy]) > .workspace-page-frame > :where(.desktop-content-window) > .layout:has(> .workspace-heading) > .workspace-left-rail {
-    grid-column:1;grid-row:1 / -1;
-    margin-block-start:0;padding-block-start:5px;
-  }
-  .shell[data-left-rail][data-theme][data-ui-layout][data-route]:is([data-route=orders],[data-route=chat],[data-route=analytics][data-ui-layout=wczesniejszy]) .layout:has(> .workspace-heading):has(> .workspace-left-rail)::after {
-    grid-row-start:1;
-  }
-  /* The public list uses the shared inner desktop gutter when side margins are on. */
-  .shell.public-demo[data-theme][data-ui-layout=obecny]:not([data-desktop-width=full]) .layout > .workspace-heading {
-    margin-inline:var(--desk-edge);
-  }
-  /* Preserve the established Markets side rail independently of the title. */
-  .shell[data-theme][data-ui-layout][data-route=markets] > .workspace-page-frame > :where(.desktop-content-window) > .layout:has(> .workspace-heading) > .workspace-left-rail {
-    grid-row:1 / span 2;padding-block-start:4px;
-    margin-block-start:calc(var(--directory-hero-h) + 22px);
-  }
-  .shell[data-theme][data-ui-layout=wczesniejszy][data-route=markets] > .workspace-page-frame > :where(.desktop-content-window) > .layout:has(> .workspace-heading) > .workspace-left-rail {
-    margin-block-start:20px;
-  }
-  .shell[data-left-rail][data-theme][data-ui-layout][data-route=markets] .layout:has(> .workspace-heading):has(> .workspace-left-rail)::after {
-    grid-row-start:auto;
-  }
-  .shell[data-left-rail][data-theme][data-ui-layout=obecny][data-route=markets]:not([data-layout-surface]) .layout:has(> .workspace-heading):has(> .workspace-left-rail)::after {
-    inset-block-start:var(--directory-hero-h);
-  }
-  .shell.public-demo[data-theme][data-ui-layout][data-route=markets] .layout > .public-demo-content {
-    grid-column:1 / -1;
-  }
-}
-@keyframes top-workspace-rail-hold {
-  from {transform:translateY(0);}
-  to {transform:translateY(var(--desktop-sheet-travel,0px));}
-}
-@media (min-width:621px) and (min-height:446px) {
-  .shell[data-left-rail][data-theme][data-route]:is([data-route=orders],[data-route=chat],[data-route=analytics][data-ui-layout=wczesniejszy]) > .workspace-page-frame[data-native-dock] > .desktop-content-window > .layout > .workspace-left-rail {
-    animation-name:top-workspace-rail-hold;
-    animation-range:var(--desktop-sheet-start) var(--desktop-sheet-end);
-  }
+.workspace-heading h1:focus-visible {outline:2px solid var(--accent);outline-offset:3px;}
+.workspace-heading-copy {margin:5px 0 0;color:var(--muted);font-size:.875rem;line-height:1.5;}
+.workspace-heading .instrument-back-link {flex:none;margin-bottom:1px;}
+@media(max-width:620px) {
+  .workspace-heading h1 {font-size:1.75rem;}
+  .workspace-heading .instrument-back-link {min-height:44px;}
 }

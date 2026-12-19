@@ -39,13 +39,13 @@ try {
   const sizes = crossover ? [48,64,96,120,574] : [0,574,2000,10000];
   for(const size of sizes) for(const threshold of crossover?[999,0]:[64]){
     await page.goto("http://127.0.0.1:4196/zlecenia?size="+size+"&threshold="+threshold);
-    await page.waitForSelector(".top-quick-nav a");
+    await page.waitForSelector(":is(.workspace-left-rail,.top-quick-nav) a");
     await page.evaluate(()=>document.fonts.ready);
     const metrics=await page.evaluate(async ()=>{
       const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
       const rows=()=>document.querySelectorAll(".public-market-row").length;
       const t=performance.now();
-      document.querySelector('.top-quick-nav a[href^="/rynki"]').click();
+      document.querySelector(':is(.workspace-left-rail,.top-quick-nav) a[href^="/rynki"]').click();
       const mount=performance.now()-t;
       const layoutHeight=document.querySelector(".markets-list").getBoundingClientRect().height;
       const layout=performance.now()-t;
@@ -59,13 +59,14 @@ try {
       while(document.querySelector(".market-load-more") && clicks<250){
         document.querySelector(".market-load-more").click();clicks++;
       }
-      const depth=document.documentElement.scrollHeight-innerHeight;
+      const viewport=document.querySelector(".workspace-scroll") ?? document.scrollingElement;
+      const depth=viewport.scrollHeight-viewport.clientHeight;
       const prepare=performance.now()-start;
       await frame();await frame();
       const gaps=[];
       let prev=await frame(),peak=rows();
       for(let i=1;i<=60;i++){
-        scrollTo(0,depth*i/60);
+        viewport.scrollTo(0,depth*i/60);
         const now=await frame();
         gaps.push(now-prev);prev=now;
         peak=Math.max(peak,rows());

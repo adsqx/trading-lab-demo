@@ -1,9 +1,9 @@
 import { bySymbol, lastQuery, rankMarket, trendPoints, type Rank } from "./market-queries";
 import { ActionLink, Button, SearchField, Select, Toggle } from "./controls";
-import { For, Index, Show, onCleanup, onMount, type JSX } from "solid-js";
+import { For, Index, Show, createEffect, on, onCleanup, onMount } from "solid-js";
 import { createSolidStore } from "@adsq/solid-signal-store";
 import { createReplay, type AnalyticsData, type AnalyticsDays, type AnalyticsPoint } from "./analytics-source";
-import { PanelCard } from "./PanelCard";
+import { SummaryWidget } from "./SummaryWidget";
 import "./analytics-page.css";
 
 const format=new Intl.NumberFormat("pl-PL",{maximumFractionDigits:2});
@@ -64,7 +64,7 @@ function PriceTrend(props:{points:AnalyticsPoint[];label:string;theme:string;rev
  </div>;
 }
 
-export function AnalyticsPage(props:{symbols:readonly string[];theme:string;focused?:boolean;sidebar:JSX.Element;instrumentHref:(symbol:string)=>string;open:(e:MouseEvent,symbol:string)=>void}) {
+export function createAnalyticsWorkspace(active: () => boolean, options: readonly string[]) {
  const replay = createReplay();
  const state = createSolidStore<{
    data: AnalyticsData; period: AnalyticsDays; symbol: string;
@@ -75,7 +75,7 @@ export function AnalyticsPage(props:{symbols:readonly string[];theme:string;focu
  }, "trading-analytics");
  const s = state.store;
  const draft = s.$draft;
- const options = () => props.symbols;
+
  function refresh(symbol = s.symbol(), days = s.period()) {
    draft.data = replay.read(symbol, days);
  }
@@ -83,13 +83,14 @@ export function AnalyticsPage(props:{symbols:readonly string[];theme:string;focu
    replay.advance();
    refresh();
  }
- onMount(() => {
-   if (props.focused) document.getElementById("analytics-title")?.focus({preventScroll: true});
+ createEffect(on(active, enabled => {
+   if (!enabled) return;
    const timer = window.setInterval(() => {
      if (!document.hidden && !s.paused()) advance();
    }, 1000);
-   onCleanup(() => { window.clearInterval(timer); state.destroy(); });
- });
+   onCleanup(() => window.clearInterval(timer));
+ }));
+ onCleanup(() => state.destroy());
  const result=()=>{const d=s.data();return d?.symbol===s.symbol()&&d.days===s.period()?d:null;};
  const market=()=>result()?.market??[];
  const select=lastQuery((data:AnalyticsData|null)=>data?bySymbol(data.market,data.symbol):undefined);
@@ -98,14 +99,17 @@ export function AnalyticsPage(props:{symbols:readonly string[];theme:string;focu
  const revision=()=>s.symbol()+":"+s.period()+":"+(result()?.updatedAt??"loading");
  const rows=()=>rankMarket(market(),s.rank(),s.queryText());
  function setPeriod(days:AnalyticsDays){if(s.period()!==days){draft.period=days;void refresh(s.symbol(),days);}}
- function setSymbol(symbol:string){if(options().includes(symbol)&&s.symbol()!==symbol){draft.symbol=symbol;void refresh(symbol,s.period());}}
+ function setSymbol(symbol:string){if(options.includes(symbol)&&s.symbol()!==symbol){draft.symbol=symbol;void refresh(symbol,s.period());}}
  const pnlTone=(x:number|null|undefined)=>x==null?"":x>0?"gain":x<0?"loss":"";
- return <>
-  {props.sidebar}
-  <main class="content analytics-page workspace-route-flow" aria-labelledby="analytics-title" data-time={s.data().updatedAt}>
+ return {s,draft,refresh,advance,replay,options,market,selected,history,revision,rows,setPeriod,setSymbol,pnlTone};
+}
+export type AnalyticsWorkspace = ReturnType<typeof createAnalyticsWorkspace>;
+export function AnalyticsWidgets(props:{model:AnalyticsWorkspace;theme:string;instrumentHref:(symbol:string)=>string;open:(e:MouseEvent,symbol:string)=>void}) {
+ const {s,draft,refresh,advance,replay,options,market,selected,history,revision,rows,setPeriod,setSymbol,pnlTone}=props.model;
+ return <div class="analytics-page" data-time={s.data().updatedAt}>
   <div class="analytics-controls">
    <div class="analytics-actions">
-    <label>Instrument <Select value={s.symbol()} onChange={e=>setSymbol(e.currentTarget.value)}><For each={options()}>{symbol=><option value={symbol}>{symbol}</option>}</For></Select></label>
+    <label>Instrument <Select value={s.symbol()} onChange={e=>setSymbol(e.currentTarget.value)}><For each={options}>{symbol=><option value={symbol}>{symbol}</option>}</For></Select></label>
     <div role="group" aria-label="Okres" class="analytics-toggle"><For each={[1,3,7] as const}>{n=><Toggle type="button" aria-pressed={s.period()===n} onClick={()=>setPeriod(n)}>{n} d</Toggle>}</For></div>
    </div>
    <div class="analytics-playback" role="group" aria-label="Sterowanie symulacją">
@@ -154,16 +158,15 @@ export function AnalyticsPage(props:{symbols:readonly string[];theme:string;focu
     </tbody></table></div>
     <p class="analytics-note">Wybór pary zatrzymuje symulację, żeby zachować kolejność rankingu.</p>
    </article>
- </main>
- <aside class="right analytics-context workspace-route-flow" data-workspace-secondary aria-label="Kontekst analityki">
-  <PanelCard class="summary analytics-context-card">
-   <div class="card-head"><b>Sesja 24 h</b><span>{s.symbol()}</span></div>
-   <dl><div><dt>Maksimum</dt><dd>{num(selected()?.high,priceFormat)}</dd></div>
-   <div><dt>Minimum</dt><dd>{num(selected()?.low,priceFormat)}</dd></div>
-   <div><dt>Zmiana 1 h</dt><dd class={pnlTone(s.data().momentum)}>{pct(s.data().momentum)}</dd></div>
-   <div><dt>Próba notowań</dt><dd>{market().length ? num(market().length)+" par" : "—"}</dd></div></dl>
-   <p class="summary-note">{selected()?"Znacznik notowania: "+clock.format(selected()!.time)+".":"Oczekuję na notowanie wybranej pary."} Źródło: dane syntetyczne.</p>
-  </PanelCard>
- </aside>
- </>;
+ </div>;
+}
+
+export function AnalyticsContext(props: { model: AnalyticsWorkspace }) {
+ const {s,selected,market,pnlTone}=props.model;
+ return <SummaryWidget class="analytics-context" title="Sesja 24 h" subtitle={s.symbol()} fields={[
+  {label:"Maksimum",value:num(selected()?.high,priceFormat)},
+  {label:"Minimum",value:num(selected()?.low,priceFormat)},
+  {label:"Zmiana 1 h",value:pct(s.data().momentum),tone:pnlTone(s.data().momentum)},
+  {label:"Próba notowań",value:market().length ? num(market().length)+" par" : "—"},
+ ]} note={(selected()?"Znacznik notowania: "+clock.format(selected()!.time)+".":"Oczekuję na notowanie wybranej pary.")+" Źródło: dane syntetyczne."}/>;
 }

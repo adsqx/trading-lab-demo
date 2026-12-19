@@ -54,6 +54,6 @@ export default function DemoChat() {
       <Input type="text" autocomplete="off" ref={el=>{input=el;}} value={s.draft()} maxLength={200} aria-label="Pytanie do przewodnika" placeholder="Zapytaj np. o spread" onInput={e=>{s.$draft.draft=e.currentTarget.value;}}/>
       <Button type="submit" disabled={!s.draft().trim()||s.busy()}>Wyślij</Button>
     </form>
-    <small>Symulacja bez AI. Pytania zostają w tej karcie do wyjścia z czatu.</small>
+    <small>Symulacja bez AI. Pytania zostają w tej karcie do odświeżenia strony.</small>
   </section>;
 }

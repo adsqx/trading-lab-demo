@@ -41,7 +41,7 @@ export function createWorkspaceRouter(options: RouterOptions, browser: Browser =
   const { location, history } = browser;
   let revision = 0;
 
-  function sync() {
+  function sync(shouldFocus = true) {
     const current = ++revision;
     const route = resolveRoute(location.pathname, options.listed);
     const canonical = route.kind === "instrument" ? marketPath(route.symbol) : workspacePaths[route.kind];
@@ -51,7 +51,7 @@ export function createWorkspaceRouter(options: RouterOptions, browser: Browser =
     options.syncLayout();
     options.commit(route);
     options.setTitle(routeTitle(route));
-    queueMicrotask(() => {
+    if (shouldFocus) queueMicrotask(() => {
       if (current === revision) options.focus(heading(route, options.sheet()));
     });
   }
@@ -106,11 +106,12 @@ export function createWorkspaceRouter(options: RouterOptions, browser: Browser =
   }
 
   function mount() {
-    sync();
-    browser.addEventListener("popstate", sync);
+    sync(false);
+    const onPopstate = () => sync();
+    browser.addEventListener("popstate", onPopstate);
     return () => {
       revision++;
-      browser.removeEventListener("popstate", sync);
+      browser.removeEventListener("popstate", onPopstate);
     };
   }
   return { href, navigate, open, close, mount };
