@@ -2,6 +2,8 @@ import { lazy, Show } from "solid-js";
 import { AnalyticsContext, AnalyticsWidgets, type AnalyticsWorkspace } from "../AnalyticsPage";
 import { DiagnosticsPanel } from "../DiagnosticsPanel";
 import { MarketPulse } from "../MarketPulse";
+import { DashboardInsights, type Insight } from "../dashboard-insights";
+import { format as f } from "../model";
 import { marketPath } from "../market-route";
 import { MarketDirectory, MarketPanel, MarketDepth } from "./MarketViews";
 import type { WorkspaceRouter } from "../routing/router";
@@ -34,6 +36,14 @@ export function PageOutlet(props: {
   const { s, symbol, market } = model;
   const { href, open } = router;
   const isTerminal = () => s.route.kind() === "home" || s.route.kind() === "instrument";
+  const quote = () => s.dataSource() === "spot" ? model.spot().ticker : market();
+  const source = () => s.dataSource() === "spot" ? "Binance Spot · tylko odczyt" : "Symulacja rynku";
+  const insights: readonly Insight[] = [
+    {label:"Cena ostatnia",value:()=>f(quote()?.lastPrice),detail:()=>symbol()+" · "+source(),href:"/rynki",motif:"orbit"},
+    {label:"Zmiana 24 h",value:()=>quote()?.priceChangePercent==null?"—":f(quote()?.priceChangePercent)+"%",detail:source,href:"/analityka",motif:"wave"},
+    {label:"Obserwowane rynki",value:()=>model.popular.length,detail:()=>"Skróty do instrumentów",href:"/rynki",motif:"grid"},
+    {label:"Portfel testowy",value:()=>"Zlecenia",detail:()=>"Wirtualne środki, bez giełdy",href:"/zlecenia",motif:"rings"},
+  ];
 
   return (
     <>
@@ -52,6 +62,7 @@ export function PageOutlet(props: {
           }}
           open={open}
         />
+        <DashboardInsights cards={insights} href={href} open={open}/>
       </Show>
       <Show when={s.route.kind() === "markets"}>
         <MarketDirectory model={model} router={router} />

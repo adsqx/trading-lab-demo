@@ -4,14 +4,11 @@ import { type createWorkspaceRail, WorkspaceRailHead, RailSymbol, RailMore } fro
 import { NavIcon } from "../NavIcon";
 import { InstrumentLookup } from "../InstrumentLookup";
 import { Wordmark } from "../Wordmark";
-import { MobileTopBarTransform } from "../MobileTopBarTransform";
-import { DesktopLayoutPicker, LayoutWidthButton, MobileLayoutPicker } from "../LayoutVariantButton";
-import { layoutForViewport } from "../layout-variant";
+import { MobileTopBar } from "../MobileTopBar";
 import { catalog } from "../simulator";
 import { marketPath, workspacePaths, type MarketRoute } from "../market-route";
 import type { WorkspaceRouter } from "../routing/router";
 import type { WorkspaceModel } from "./model";
-import type { WorkspaceLayout } from "./layout";
 type NavigationProps = { model: WorkspaceModel; router: WorkspaceRouter };
 const destinations = [
   { kind: "home", label: "Panel" },
@@ -105,12 +102,10 @@ export function MobileNavigation(props: NavigationProps) {
     </nav>
   );
 }
-export function WorkspaceHeader(props: NavigationProps & { layout: WorkspaceLayout }) {
-  const { model, router, layout } = props;
+export function WorkspaceHeader(props: NavigationProps) {
+  const { model, router } = props;
   const { s } = model;
   const { href, open, navigate } = router;
-  const { variant, select: selectLayout } = layout;
-  const layoutControl = () => <MobileLayoutPicker value={variant.value()} onSelect={selectLayout} />;
   const showSearch = (query?: string) => {
     if (query !== undefined) model.search(query);
     navigate(workspacePaths.markets);
@@ -130,16 +125,12 @@ export function WorkspaceHeader(props: NavigationProps & { layout: WorkspaceLayo
         <InstrumentLookup catalog={catalog} navigate={navigate} searchAll={showSearch} />
         <p>{s.dataSource() === "spot" && (s.route.kind() === "home" || s.route.kind() === "instrument") ? "KATALOG: SYMULACJA" : "DANE SYNTETYCZNE"}</p>
         <div class="top-actions public-top-actions">
-          <DesktopLayoutPicker value={layoutForViewport(variant.value(), false)} onSelect={selectLayout} />
-          <LayoutWidthButton fullWidth={variant.fullWidth()} onToggle={variant.toggleWidth} />
           <IconButton type="button" aria-label="Przełącz motyw" onClick={model.toggleTheme}>
             <NavIcon name={s.theme() === "dark" ? "sun" : "moon"} />
           </IconButton>
         </div>
       </header>
-      <MobileTopBarTransform
-        layoutControl={layoutControl()}
-        ref={layout.headerRef}
+      <MobileTopBar
         theme={s.theme()}
         onTheme={model.toggleTheme}
         onSearch={() => showSearch()}

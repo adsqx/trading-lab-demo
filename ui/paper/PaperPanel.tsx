@@ -1,6 +1,7 @@
 import { For, Show, onCleanup, onMount } from "solid-js";
 import { createSolidStore } from "@adsq/solid-signal-store";
 import { Button, Input, Select, Toggle } from "../controls";
+import { SurfaceDialog } from "../BottomSheet";
 import {
   PaperClient, paperQuantity, PaperTransportError, readPaperRetry, savePaperRetry,
   type PaperEventStatus, type PaperFill, type PaperOrder, type PaperPortfolio,
@@ -109,7 +110,6 @@ export default function PaperPanel() {
     draft.error = "";
     draft.pending = {symbol:s.symbol(), side:s.side(), quantity, idempotencyKey:crypto.randomUUID(),expectedPortfolioId:portfolioId};
     draft.status = "confirm";
-    queueMicrotask(() => document.getElementById("paper-confirm-title")?.focus({preventScroll:true}));
   }
 
   function cancel() {
@@ -198,8 +198,14 @@ export default function PaperPanel() {
               </fieldset>
             </form>
             <Show when={s.pending()}>{pending=>
-              <section class="paper-confirm" aria-labelledby="paper-confirm-title">
-                <h4 id="paper-confirm-title" tabindex="-1">{sideName(pending().side)} · {fmt(pending().quantity)} {pending().symbol}</h4>
+              <SurfaceDialog open={s.status() !== "uncertain"} inlineWhenClosed labelledBy="paper-confirm-title"
+                title={sideName(pending().side) + " · " + fmt(pending().quantity) + " " + pending().symbol}
+                onDismiss={s.status() === "confirm" ? cancel : undefined}>
+               <div class="paper-confirm">
+                <Show when={s.status() === "uncertain"}>
+                  <h4>{sideName(pending().side)} · {fmt(pending().quantity)} {pending().symbol}</h4>
+                </Show>
+                <Show when={s.error()}><p class="paper-error" role="alert">{s.error()}</p></Show>
                 <p>Symulacja użyje świeżej ceny publicznej Binance Spot pobranej przez serwer w chwili potwierdzenia.</p>
                 <div>
                   <Button type="button" disabled={s.status()==="sending"} onClick={()=>void execute()}>
@@ -207,9 +213,10 @@ export default function PaperPanel() {
                   </Button>
                   <Show when={s.status()==="confirm"}><Button type="button" onClick={cancel}>Wróć</Button></Show>
                 </div>
-              </section>
+               </div>
+              </SurfaceDialog>
             }</Show>
-            <Show when={s.error()}><p class="paper-error" role="alert">{s.error()}</p></Show>
+            <Show when={s.error()&&!s.pending()}><p class="paper-error" role="alert">{s.error()}</p></Show>
             <Show when={s.message()}><p role="status">{s.message()}</p></Show>
           </div>
           <div class="paper-ledger">

@@ -52,7 +52,7 @@ async function submit(page,side,qty) {
   const old=orders.length;
   await box.getByRole('button',{name:side==='buy'?'Sprawdź kupno':'Sprawdź sprzedaż'}).tap();
   assert.equal(orders.length,old,'preview must not POST');
-  await box.getByRole('button',{name:'Potwierdź symulację'}).tap();
+  await page.getByRole('dialog').getByRole('button',{name:'Potwierdź symulację'}).tap();
 }
 (async()=>{
   const scratch = await mkdtemp(join(tmpdir(),'trading-lab-paper-smoke-'));

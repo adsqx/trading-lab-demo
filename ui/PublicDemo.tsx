@@ -1,5 +1,6 @@
 import { onMount, onCleanup } from "solid-js";
 import { AppShell } from "./AppShell";
+import { fixedWorkspaceLayout, fixedWorkspaceLink } from "./fixed-workspace";
 import { createAnalyticsWorkspace } from "./AnalyticsPage";
 import { createWorkspaceRail } from "./workspace-rail";
 import { workspaceHeadingFor } from "./workspace-heading-copy";
@@ -13,13 +14,12 @@ export function PublicDemo() {
   const model = createWorkspaceModel();
   const { s, sheet } = model;
   const layout = createWorkspaceLayout(model);
-  const { variant } = layout;
   const leftRail = createWorkspaceRail();
   const analytics = createAnalyticsWorkspace(() => s.route.kind() === "analytics", model.symbols);
   const router = createWorkspaceRouter({
     listed: model.listed,
-    link: variant.link,
-    syncLayout: variant.sync,
+    link: fixedWorkspaceLink,
+    syncLayout: () => {},
     commit(route) {
       if (s.route.kind() === "markets" && route.kind === "instrument") layout.remember(route.symbol);
       model.setRoute(route);
@@ -42,16 +42,15 @@ export function PublicDemo() {
       class="public-demo"
       workspaceHeading={workspaceHeadingFor(model, router)}
       leftRail={leftRail.width()}
-      uiLayout={layout.mode()}
-      fullWidth={variant.fullWidth()}
+      uiLayout={fixedWorkspaceLayout}
+      fullWidth
       theme={s.theme()}
       route={s.route.kind()}
       compactHeader={s.compact()}
       phone={s.phone()}
-      panelRef={layout.panelRef}
       scrollRef={layout.scrollRef}
       onScroll={layout.onScroll}
-      header={<WorkspaceHeader model={model} router={router} layout={layout} />}
+      header={<WorkspaceHeader model={model} router={router} />}
       left={<WorkspaceSidebar model={model} router={router} leftRail={leftRail} />}
       context={<ContextOutlet model={model} analytics={analytics} />}
       contextLabel={context() === "analytics" ? "Kontekst analityki" : "Kontekst rynku"}
