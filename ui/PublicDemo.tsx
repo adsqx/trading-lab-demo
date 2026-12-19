@@ -20,6 +20,7 @@ export function PublicDemo() {
     link: variant.link,
     syncLayout: variant.sync,
     commit(route) {
+      if (s.route.kind() === "markets" && route.kind === "instrument") layout.remember(route.symbol);
       model.setRoute(route);
       layout.reset();
     },
@@ -27,6 +28,7 @@ export function PublicDemo() {
       document.title = value;
     },
     focus(id) {
+      if (id === "market-directory-title" && layout.restore()) return;
       document.getElementById(id)?.focus({ preventScroll: true });
     },
     sheet,
@@ -66,7 +68,7 @@ export function PublicDemo() {
                 <h1 id="market-sheet-title" tabindex="-1">
                   {symbol()}
                 </h1>
-                <p>Symulacja · tylko odczyt</p>
+                <p>{s.dataSource() === "spot" ? "Binance Spot · tylko odczyt" : "Symulacja · tylko odczyt"}</p>
               </div>
             </div>
             <IconButton
@@ -80,7 +82,7 @@ export function PublicDemo() {
           </header>
         ),
         footer: (
-          <footer class="market-sheet-trade public-sheet-note">Symulacja · bez składania zleceń</footer>
+          <footer class="market-sheet-trade public-sheet-note">{s.dataSource() === "spot" ? "Binance Spot · tylko odczyt" : "Symulacja · bez składania zleceń"}</footer>
         ),
       }}
     >

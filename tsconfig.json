@@ -21,6 +21,8 @@
   },
   "include": [
     "ui",
-    "vite.config.ts"
+    "vite.config.ts",
+    "server",
+    "shared"
   ]
 }

@@ -1,14 +1,19 @@
 import { Button, IconButton, Toggle } from "./controls";
-import {For,onCleanup,onMount,Show} from "solid-js";
+import {createEffect,For,onCleanup,onMount,Show} from "solid-js";
 import {createSolidStore} from "@adsq/solid-signal-store";
-import type {ChartDriver,ChartInfo,ChartOutput} from "./chart-runtime";
+import type {ChartDriver,ChartInfo,ChartOutput,ChartSeries} from "./chart-runtime";
+import {CHART_MAX_CANDLES} from "./chart-transport";
 import {createWorkerDriver,workerCanvasAvailable} from "./chart-driver";
 import type {ChartPalette} from "./chart-canvas";
 import type {Gesture, ViewCheckpoint} from "./chart-viewport";
 import {exact,chartClock} from "./chart-layout";
-import {type ChartInterval} from "./market-stream";
+import type {Candle} from "./model";
 
 type ChartMode = "worker" | "main";
+type Surface = 1 | 2 | 3;
+type ChartPhase = "starting" | "worker" | "recovering" | "fallback" | "disposed";
+let chartGeneration = 0;
+const noRows: readonly Candle[] = [];
 const fields=[["O","open"],["H","high"],["L","low"],["C","close"],["Wol.","volume"]] as const;
 const keyboard:Record<string,Gesture>={
   ArrowLeft:{action:"step",by:-1},ArrowRight:{action:"step",by:1},
@@ -16,22 +21,61 @@ const keyboard:Record<string,Gesture>={
   Escape:{action:"escape"},Home:{action:"reset"},Enter:{action:"place"},Delete:{action:"undo"},
 };
 export function WorkerChart(props:{
-  series:{symbol:string;interval:ChartInterval};tall?:boolean;theme:string;
+  series:ChartSeries;rows?:readonly Candle[];tall?:boolean;theme:string;
 }){
   let configNode!:HTMLDivElement;
-  const controller=createSolidStore<{info:ChartInfo;mode:ChartMode | null}>({mode:workerCanvasAvailable() ? "worker" : "main",info:{
+  const controller=createSolidStore<{info:ChartInfo;surface:Surface | null;phase:ChartPhase}>({
+    surface:workerCanvasAvailable() ? 1 : 3, phase:"starting", info:{
     drawing:false,pending:false,lines:0,history:false,count:0,zoom:1,
   }},"worker-chart");
   const store=controller.store;
-  onCleanup(()=>controller.destroy());
   const info=()=>store.info();
   const current=()=>info().selected??info().active;
   const interval=props.series.interval;
+  const spot=props.series.source==="spot";
   let driver: ChartDriver | undefined;
   let checkpoint: ViewCheckpoint | undefined;
   let restoreFocus = false;
+  let generation = 0, restarts = 0, failures = 0, previousDrops = 0;
+  let diagnosticsActive = false;
+  let sendRows: ((rows: readonly Candle[]) => void) | undefined;
+
+  function publishDiagnostics(mode: ChartPhase, drawMs?: number, includeQueue = true) {
+    const queue = includeQueue ? driver?.stats?.() : undefined;
+    (configNode?.isConnected ? configNode : window).dispatchEvent(new CustomEvent(
+      "trading-lab:chart-diagnostics",
+      { bubbles:true, detail:{
+        mode, generation, restarts, failures, drawMs,
+        queueDepth:queue?.queueDepth ?? 0, droppedInputs:previousDrops + (queue?.droppedInputs ?? 0),
+      } },
+    ));
+  }
+  onMount(() => {
+    diagnosticsActive = !!document.querySelector("[data-diagnostics-active]");
+    function toggle(event: Event) {
+      const active: unknown = (event as CustomEvent<{active?:unknown}>).detail?.active;
+      if (typeof active !== "boolean") return;
+      if (active !== diagnosticsActive) {
+        diagnosticsActive = active;
+        driver?.send({kind:"diagnostics",active});
+      }
+      if (active) publishDiagnostics(store.phase());
+    }
+    window.addEventListener("trading-lab:diagnostics-toggle", toggle);
+    onCleanup(() => window.removeEventListener("trading-lab:diagnostics-toggle", toggle));
+  });
+  onCleanup(() => {
+    publishDiagnostics("disposed");
+    controller.destroy();
+  });
+  if (spot) createEffect(() => {
+    const latest = props.rows ?? noRows;
+    sendRows?.(latest);
+  });
   const gesture=(value:Gesture)=>driver?.send({kind:"gesture",value});
-  function surface(mode: ChartMode) {
+
+  function surface(id: Surface) {
+    const mode: ChartMode = id===3?"main":"worker";
     let canvas!: HTMLCanvasElement;
     let drag:{id:number;x:number;y:number;last:number;moved:boolean}|undefined;
     const pointer=(e:PointerEvent,action:"select"|"move")=>{
@@ -68,6 +112,16 @@ export function WorkerChart(props:{
       let configObserver: MutationObserver | undefined;
       let disposed = false;
       let local: ChartDriver | undefined;
+      let configured = false;
+      let lastRows: readonly Candle[] | undefined;
+      generation = ++chartGeneration;
+      publishDiagnostics(store.phase());
+
+      function offerRows(rows: readonly Candle[]) {
+        if (disposed || !configured || lastRows === rows) return;
+        lastRows = rows;
+        local?.send({kind:"candles",rows:rows.slice(-CHART_MAX_CANDLES)});
+      }
 
       function wheel(event: WheelEvent) {
         // Leave normal wheel/touch scrolling to the dashboard.
@@ -81,11 +135,26 @@ export function WorkerChart(props:{
         if (disposed) return;
         if (message.kind === "fatal") {
           restoreFocus = document.activeElement === canvas;
-          store.$draft.mode = mode === "worker" ? "main" : null;
+          failures++;
+          previousDrops += local?.stats?.().droppedInputs ?? 0;
+          // Offscreen transfer cannot be undone. One fresh Worker/canvas retry
+          // per chart lifetime, then a different canvas on the main thread.
+          if (id === 1) restarts++;
+          const next = id===1?2:id===2?3:null;
+          const phase = next === null ? "disposed" : "recovering";
+          store.$draft.phase = phase;
+          publishDiagnostics(phase, undefined, false);
+          store.$draft.surface = next;
           return;
         }
         checkpoint = message.checkpoint ?? checkpoint;
         store.$draft.info = message.info;
+        const phase = mode === "worker" ? "worker" : "fallback";
+        const transition = store.phase() !== phase;
+        if (transition) store.$draft.phase = phase;
+        if (transition || (diagnosticsActive && message.drawMs !== undefined)) {
+          publishDiagnostics(phase, diagnosticsActive ? message.drawMs : undefined);
+        }
       }
 
       function sendConfig() {
@@ -98,14 +167,21 @@ export function WorkerChart(props:{
           border:style("border"),
         };
         const width = canvas.clientWidth, height = canvas.clientHeight;
-        if (width > 0 && height > 0) local?.send({kind:"config", size:{
+        if (width <= 0 || height <= 0) return;
+        local?.send({kind:"config", size:{
           width, height, tall:configNode.dataset.tall === "true", dpr:Math.min(3, devicePixelRatio || 1),
         }, palette});
+        if (!configured) {
+          configured = true;
+          if (spot) offerRows(props.rows ?? noRows);
+          if (diagnosticsActive) local?.send({kind:"diagnostics",active:true});
+        }
       }
 
       onCleanup(() => {
         disposed = true;
         if (driver === local) driver = undefined;
+        if (sendRows === offerRows) sendRows = undefined;
         local?.dispose();
         observer?.disconnect();
         configObserver?.disconnect();
@@ -114,10 +190,13 @@ export function WorkerChart(props:{
       });
 
       async function start() {
+        if (restoreFocus) {
+          restoreFocus = false;
+          canvas.focus({preventScroll:true});
+        }
         if (mode === "worker") {
-          local = createWorkerDriver(canvas, props.series, receive);
+          local = createWorkerDriver(canvas, props.series, receive, checkpoint);
         } else {
-          if (restoreFocus) canvas.focus({preventScroll:true});
           const {createChartRuntime} = await import("./chart-runtime");
           if (disposed) return;
           const context = canvas.getContext("2d");
@@ -125,6 +204,7 @@ export function WorkerChart(props:{
           local = createChartRuntime(context, props.series, receive, checkpoint);
         }
         driver = local;
+        if (spot) sendRows = offerRows;
         if (typeof ResizeObserver !== "undefined") {
           observer = new ResizeObserver(sendConfig);
           observer.observe(canvas);
@@ -145,8 +225,9 @@ export function WorkerChart(props:{
             onPointerLeave={()=>{if(!drag)gesture({action:"leave"});}} onKeyDown={key}/>;
   }
 
-  return <div class="chart-workbench" data-tall={String(!!props.tall)} data-theme={props.theme} ref={configNode}>
-    <Show when={store.mode() !== null} fallback={<p role="status" class="chart-failed">Nie udało się uruchomić wykresu. Przeglądarka nie udostępnia działającej powierzchni Canvas 2D.</p>}>
+  return <div class="chart-workbench" data-tall={String(!!props.tall)} data-theme={props.theme}
+      data-chart-phase={store.phase()} data-chart-surface={store.surface() ?? undefined} ref={configNode}>
+    <Show when={store.surface() !== null} fallback={<p role="status" class="chart-failed">Nie udało się uruchomić wykresu. Przeglądarka nie udostępnia działającej powierzchni Canvas 2D.</p>}>
       <div class="chart-readout">
         <time>{current()?chartClock(current()!.time,interval):"—"}</time>
         <dl class="candle-legend" aria-label={info().selected?"Wybrana świeca":"Ostatnia świeca"}>
@@ -154,8 +235,11 @@ export function WorkerChart(props:{
         </dl>
       </div>
       <div class="canvas-plot">
-        <Show keyed when={store.mode()}>{surface}</Show>
-        <Show when={!info().active}><div class="canvas-placeholder">{"Przygotowuję wykres…"}</div></Show>
+        <Show keyed when={store.surface()}>{surface}</Show>
+        <Show when={store.phase()==="recovering" || !info().active}>
+          <div class="canvas-placeholder" role="status">{store.phase()==="recovering"
+            ? "Przywracam wykres…" : spot?"Czekam na dane giełdowe…":"Przygotowuję wykres…"}</div>
+        </Show>
       </div>
       <div class="chart-tools" role="group" aria-label="Narzędzia wykresu">
         <IconButton type="button" aria-label="Oddal wykres" disabled={info().zoom<=.25} onClick={()=>gesture({action:"zoom",factor:1/1.3})}>−</IconButton>
@@ -166,7 +250,8 @@ export function WorkerChart(props:{
         <Button type="button" class="chart-return" aria-label="Przywróć widok wykresu" onClick={()=>gesture({action:"reset"})}>{info().history?"Do teraz":"Reset"}</Button>
       </div>
       <Show when={info().drawing}><p class="chart-draw-hint" role="status">{info().pending?"Wskaż koniec linii.":"Wskaż początek i koniec linii."}</p></Show>
-      <div class="market-strip candle-live"><span>Symulacja · {interval}</span><span>Dane syntetyczne</span></div>
+      <div class="market-strip candle-live"><span>{spot?"Binance Spot · rynek":"Symulacja"} · {interval}</span>
+        <span>{spot?(info().active?"Dane giełdowe":"Brak świec"):"Dane syntetyczne"}</span></div>
     </Show>
   </div>;
 }

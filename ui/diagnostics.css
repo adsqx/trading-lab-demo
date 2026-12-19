@@ -1,0 +1,75 @@
+.tl-diagnostics {
+  grid-column: 1 / -1;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  margin: 0 clamp(12px, 2vw, 28px) 20px;
+  color: var(--ink);
+  background: var(--sheet);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.tl-diagnostics-summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  box-sizing: border-box;
+  min-block-size: 44px;
+  padding: 8px 12px;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 720;
+  list-style: none;
+  cursor: pointer;
+  border-radius: 13px;
+}
+.tl-diagnostics-summary::-webkit-details-marker { display: none; }
+.tl-diagnostics-summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.tl-diagnostics-summary:hover { background: var(--fade); }
+.tl-diagnostics-summary svg { inline-size: 18px; block-size: 18px; color: var(--accent); }
+.tl-diagnostics-summary::after {
+  content: "";
+  margin-inline-start: auto;
+  inline-size: 7px;
+  block-size: 7px;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.tl-diagnostics[open] .tl-diagnostics-summary::after { transform: rotate(225deg); }
+.tl-diagnostics-body { padding: 0 12px 12px; }
+.tl-diagnostics-source, .tl-diagnostics-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: .75rem;
+  line-height: 1.45;
+}
+.tl-diagnostics-source strong { color: var(--accent); }
+.tl-diagnostics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+.tl-diagnostics-metric {
+  min-inline-size: 0;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--control);
+  border: 1px solid var(--surface-line);
+}
+.tl-diagnostics-metric dt {
+  color: var(--muted);
+  font-size: .6875rem;
+  line-height: 1.35;
+}
+.tl-diagnostics-metric dd {
+  margin: 3px 0 0;
+  color: var(--ink);
+  font-size: .875rem;
+  font-weight: 690;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* Keep the drawer in the mobile sheet's only scroll owner. */
+.public-demo-content > .tl-diagnostics { margin-inline: 0; }

@@ -1,7 +1,7 @@
 import { test, expect } from "bun:test";
 import { candles, sessionEnd } from "./market-stream";
-import { analytics } from "./analytics-source";
-import { catalog, daily, quotes, marketSnapshot, traces } from "./simulator";
+import { analytics, createReplay, breadth } from "./analytics-source";
+import { catalog, daily, dailyQuote, quotes, marketSnapshot, traces } from "./simulator";
 import { catalogQuery } from "./market-queries";
 
 test("simulated quotes, depth, candles and scanner all use one clock and one last price",()=>{
@@ -33,4 +33,24 @@ test("the simulation is reproducible and does not invent an unknown symbol",()=>
     expect(first).toEqual(analytics(symbol,days).history);
     expect(first.at(-1)).toEqual({time:sessionEnd,price:marketSnapshot(symbol).lastPrice});
   }
+});
+
+
+test("rolling replay is isolated, coherent and bounded over more than a day",()=>{
+  const replay = createReplay();
+  const start = replay.read("BTCUSDT",1);
+  for (let i=1;i<=100;i++) {
+    replay.advance();
+    const snapshot = replay.read("BTCUSDT",1);
+    expect(snapshot.history).toHaveLength(96);
+    expect(snapshot.updatedAt).toBe(sessionEnd + i * 900000);
+    expect(snapshot.history.at(-1)?.price).toBe(snapshot.market[0].price);
+    expect(snapshot.market[0]).toEqual(dailyQuote("BTCUSDT", candles("BTCUSDT","15m",96,i*900),snapshot.updatedAt));
+    expect(snapshot.breadth.up + snapshot.breadth.down + snapshot.breadth.flat).toBe(catalog.length);
+  }
+  expect(replay.read("ETHUSDT",7).history).toHaveLength(672);
+  expect(createReplay().read("BTCUSDT",1)).toEqual(start);
+  replay.restart();
+  expect(replay.read("BTCUSDT",1)).toEqual(start);
+  expect(breadth([])).toEqual({up:0,down:0,flat:0,mean:0});
 });

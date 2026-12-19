@@ -9,7 +9,9 @@ type Context=CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 export function drawCandles(ctx:Context,size:PlotSize,rows:Candle[],interval:ChartInterval,p:ChartPalette,view:ChartView) {
   const {width,height,dpr}=size;
   if(width<110||height<100)return;
-  const w=Math.round(width*dpr),h=Math.round(height*dpr);
+  // Bound backing storage without changing CSS-pixel gesture geometry.
+  const scale=Math.min(dpr,4096/width,4096/height,Math.sqrt(8_388_608/(width*height)));
+  const w=Math.max(1,Math.floor(width*scale)),h=Math.max(1,Math.floor(height*scale));
   if(ctx.canvas.width!==w)ctx.canvas.width=w;
   if(ctx.canvas.height!==h)ctx.canvas.height=h;
   ctx.setTransform(w/width,0,0,h/height,0,0);ctx.clearRect(0,0,width,height);

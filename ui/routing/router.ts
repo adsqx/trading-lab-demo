@@ -58,7 +58,16 @@ export function createWorkspaceRouter(options: RouterOptions, browser: Browser =
 
   function href(path: string) {
     // Programmatic navigation and native links (including modified clicks) agree.
-    return options.link(path + location.search);
+    const [target, requested] = path.split("?", 2);
+    if (!requested && !/[?&](?:papier|kierunek)=/.test(location.search)) {
+      return options.link(path + location.search);
+    }
+    const query = new URLSearchParams(location.search);
+    query.delete("papier");
+    query.delete("kierunek");
+    if (requested) for (const [name, value] of new URLSearchParams(requested)) query.set(name, value);
+    const search = query.toString();
+    return options.link(target + (search ? "?" + search : ""));
   }
 
   function navigate(path: string) {

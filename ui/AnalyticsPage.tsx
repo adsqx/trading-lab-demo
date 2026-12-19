@@ -1,19 +1,20 @@
 import { bySymbol, lastQuery, rankMarket, trendPoints, type Rank } from "./market-queries";
 import { ActionLink, Button, SearchField, Select, Toggle } from "./controls";
-import { For, Show, onCleanup, onMount, type JSX } from "solid-js";
+import { For, Index, Show, onCleanup, onMount, type JSX } from "solid-js";
 import { createSolidStore } from "@adsq/solid-signal-store";
-import { analytics, type AnalyticsData, type AnalyticsDays, type AnalyticsPoint } from "./analytics-source";
+import { createReplay, type AnalyticsData, type AnalyticsDays, type AnalyticsPoint } from "./analytics-source";
 import { PanelCard } from "./PanelCard";
 import "./analytics-page.css";
 
 const format=new Intl.NumberFormat("pl-PL",{maximumFractionDigits:2});
-const priceFormat=new Intl.NumberFormat("pl-PL",{maximumFractionDigits:10});
+const priceFormat=new Intl.NumberFormat("pl-PL",{maximumSignificantDigits:7});
 const compact=new Intl.NumberFormat("pl-PL",{notation:"compact",maximumFractionDigits:1});
 const clock=new Intl.DateTimeFormat("pl-PL",{dateStyle:"short",timeStyle:"short"});
 const tick=new Intl.DateTimeFormat("pl-PL",{hour:"2-digit",minute:"2-digit"});
 const dailyTick=new Intl.DateTimeFormat("pl-PL",{month:"numeric",day:"numeric"});
 const num=(v:number|null|undefined,fmt=format)=>typeof v==="number"&&Number.isFinite(v)?fmt.format(v):"—";
 const pct=(v:number|undefined)=>typeof v==="number"&&Number.isFinite(v)?(v>0?"+":"")+num(v)+"%":"—";
+const searchLabels:Record<Rank,string>={gainers:"Zmiana ↓",losers:"Zmiana ↑",range:"Zakres ↓"};
 const rankLabels:Record<Rank,string>={gainers:"Wzrosty",losers:"Spadki",range:"Największy zakres"};
 
 function Metric(props:{label:string;value:string;detail:string;tone?:string}) {
@@ -64,19 +65,30 @@ function PriceTrend(props:{points:AnalyticsPoint[];label:string;theme:string;rev
 }
 
 export function AnalyticsPage(props:{symbols:readonly string[];theme:string;focused?:boolean;sidebar:JSX.Element;instrumentHref:(symbol:string)=>string;open:(e:MouseEvent,symbol:string)=>void}) {
- const state=createSolidStore<{data:AnalyticsData|null;period:AnalyticsDays;symbol:string;queryText:string;rank:Rank;busy:boolean;failure:string}>(
-  {data:null,period:1,symbol:"BTCUSDT",queryText:"",rank:"gainers",busy:true,failure:""},"trading-analytics");
- const s=state.store;
- const draft=s.$draft;
- const options=()=>props.symbols;
- function refresh(symbol=s.symbol(),days=s.period()){
-   draft.data=analytics(symbol,days);
-   draft.busy=false;
+ const replay = createReplay();
+ const state = createSolidStore<{
+   data: AnalyticsData; period: AnalyticsDays; symbol: string;
+   queryText: string; rank: Rank; paused: boolean;
+ }>({
+   data: replay.read("BTCUSDT", 1), period: 1, symbol: "BTCUSDT",
+   queryText: "", rank: "gainers", paused: false,
+ }, "trading-analytics");
+ const s = state.store;
+ const draft = s.$draft;
+ const options = () => props.symbols;
+ function refresh(symbol = s.symbol(), days = s.period()) {
+   draft.data = replay.read(symbol, days);
  }
- onMount(()=>{
-   if(props.focused)document.getElementById("analytics-title")?.focus({preventScroll:true});
+ function advance() {
+   replay.advance();
    refresh();
-   onCleanup(()=>state.destroy());
+ }
+ onMount(() => {
+   if (props.focused) document.getElementById("analytics-title")?.focus({preventScroll: true});
+   const timer = window.setInterval(() => {
+     if (!document.hidden && !s.paused()) advance();
+   }, 1000);
+   onCleanup(() => { window.clearInterval(timer); state.destroy(); });
  });
  const result=()=>{const d=s.data();return d?.symbol===s.symbol()&&d.days===s.period()?d:null;};
  const market=()=>result()?.market??[];
@@ -90,32 +102,57 @@ export function AnalyticsPage(props:{symbols:readonly string[];theme:string;focu
  const pnlTone=(x:number|null|undefined)=>x==null?"":x>0?"gain":x<0?"loss":"";
  return <>
   {props.sidebar}
-  <main class="content analytics-page workspace-route-flow" aria-labelledby="analytics-title" aria-busy={s.busy()}>
+  <main class="content analytics-page workspace-route-flow" aria-labelledby="analytics-title" data-time={s.data().updatedAt}>
   <div class="analytics-controls">
    <div class="analytics-actions">
     <label>Instrument <Select value={s.symbol()} onChange={e=>setSymbol(e.currentTarget.value)}><For each={options()}>{symbol=><option value={symbol}>{symbol}</option>}</For></Select></label>
     <div role="group" aria-label="Okres" class="analytics-toggle"><For each={[1,3,7] as const}>{n=><Toggle type="button" aria-pressed={s.period()===n} onClick={()=>setPeriod(n)}>{n} d</Toggle>}</For></div>
    </div>
+   <div class="analytics-playback" role="group" aria-label="Sterowanie symulacją">
+     <Button type="button" onClick={()=>{draft.paused=!s.paused();}}>{s.paused()?"Wznów":"Wstrzymaj"}</Button>
+     <Button type="button" onClick={()=>{draft.paused=true;advance();}}>+15 min</Button>
+     <Button type="button" onClick={()=>{draft.paused=true;replay.restart();refresh();}}>Od początku</Button>
+   </div>
   </div>
-  <div class="analytics-updated" role="status">{s.busy()?"Pobieram dane…":s.failure()|| (result()?  "Czas symulacji: "+clock.format(result()!.updatedAt):"Brak odczytu.")}</div>
+  <div class="analytics-updated">
+    <strong classList={{playing:!s.paused()}}>{s.paused()?"Pauza":"Symulacja"}</strong>
+    <span>{clock.format(s.data().updatedAt)}</span>
+    <span>1 s = 15 min · bez połączenia z giełdą</span>
+  </div>
    <div class="analytics-metrics">
     <Metric label="Ostatnia cena" value={num(selected()?.price,priceFormat)} detail={s.symbol()}/>
     <Metric label="Zmiana 24 h" value={pct(selected()?.changePct)} detail="Sesja symulowana" tone={pnlTone(selected()?.changePct)}/>
-    <Metric label="Zakres 24 h" value={selected()?num(selected()?.rangePct)+"%":"—"} detail="Różnica maksimum i minimum względem minimum"/>
+    <Metric label="Zakres 24 h" value={selected()?num(selected()?.rangePct)+"%":"—"} detail="Od minimum do maksimum"/>
     <Metric label="Obrót 24 h" value={num(selected()?.quoteVolume,compact)} detail="W walucie kwotowania"/>
    </div>
-   <article class="analytics-card">
-    <header><div><h2>{s.symbol()} · historia ceny</h2><p>Zamknięte świece · {s.period()} d</p></div><ActionLink href={props.instrumentHref(s.symbol())} onClick={e=>props.open(e,s.symbol())}>Otwórz wykres</ActionLink></header>
-    <PriceTrend label={"Historia ceny "+s.symbol()} points={history()} theme={props.theme} revision={revision()}/>
-    <Show when={result()?.errors.history}><p class="analytics-note">{result()?.errors.history}</p></Show>
+   <article class="analytics-card analytics-breadth">
+     <header><div><h2>Szerokość rynku</h2><p>{market().length} par · zmiana w ciągu 24 h</p></div>
+       <span>Średnio <b class={pnlTone(s.data().breadth.mean)}>{pct(s.data().breadth.mean)}</b></span>
+     </header>
+     <div class="breadth-bar" aria-hidden="true">
+       <span style={{flex:s.data().breadth.up}}/><span style={{flex:s.data().breadth.flat}}/><span style={{flex:s.data().breadth.down}}/>
+     </div>
+     <div class="breadth-scale"><span class="gain">Rosną {s.data().breadth.up}</span>
+       <span>Bez zmian {s.data().breadth.flat}</span><span class="loss">Spadają {s.data().breadth.down}</span></div>
    </article>
    <article class="analytics-card">
-    <header><div><h2>Skaner rynku</h2><p>Ranking notowań z ostatnich 24 h.</p></div><label>Szukaj pary <SearchField type="search" placeholder="np. ETH" value={s.queryText()} onInput={e=>{draft.queryText=e.currentTarget.value;}}/></label></header>
-    <div role="group" aria-label="Kolejność rankingu" class="analytics-toggle analytics-rank"><For each={Object.keys(rankLabels) as Rank[]}>{rank=><Toggle type="button" aria-pressed={s.rank()===rank} onClick={()=>{draft.rank=rank;}}>{rankLabels[rank]}</Toggle>}</For></div>
+    <header><div><h2>{s.symbol()} · historia ceny</h2><p>Świece 15 min · {s.period()} d · wykres bazowy pokazuje początek symulacji</p></div><ActionLink href={props.instrumentHref(s.symbol())} onClick={e=>props.open(e,s.symbol())}>Wykres bazowy</ActionLink></header>
+    <PriceTrend label={"Historia ceny "+s.symbol()} points={history()} theme={props.theme} revision={revision()}/>
+
+   </article>
+   <article class="analytics-card">
+    <header><div><h2>Skaner rynku</h2><p>{s.queryText().trim()?"Wyniki wyszukiwania · obie strony rynku":"Do 12 par · ostatnie 24 h"}</p></div><label>Szukaj pary <SearchField type="search" placeholder="np. ETH" value={s.queryText()} onInput={e=>{draft.queryText=e.currentTarget.value;}}/></label></header>
+    <div role="group" aria-label="Kolejność rankingu" class="analytics-toggle analytics-rank"><For each={Object.keys(rankLabels) as Rank[]}>{rank=><Toggle type="button" aria-pressed={s.rank()===rank} onClick={()=>{draft.rank=rank;}}>{(s.queryText().trim()?searchLabels:rankLabels)[rank]}</Toggle>}</For></div>
     <div class="analytics-table-scroll"><table><thead><tr><th scope="col">Para</th><th scope="col">Cena</th><th scope="col">Zmiana 24 h</th><th scope="col">Zakres</th></tr></thead><tbody>
-     <For each={rows()} fallback={<tr><td colspan="4">{s.busy()?"Pobieram notowania…":s.queryText()?"Nie znaleziono pasujących notowań.":"Brak notowań w tej kategorii."}</td></tr>}>{row=><tr><th scope="row"><Button class="analytics-symbol" type="button" onClick={()=>setSymbol(row.symbol)}>{row.symbol}</Button></th><td>{num(row.price,priceFormat)}</td><td class={pnlTone(row.changePct)}>{pct(row.changePct)}</td><td>{num(row.rangePct)}%</td></tr>}</For>
+     <Index each={rows()} fallback={<tr><td colspan="4">{s.queryText()?"Nie znaleziono pasujących notowań.":"Brak notowań w tej kategorii."}</td></tr>}>
+       {row=><tr classList={{chosen:row().symbol===s.symbol()}}>
+         <th scope="row"><Button class="analytics-symbol" type="button"
+           onFocus={()=>{draft.paused=true;}} onClick={()=>{draft.paused=true;setSymbol(row().symbol);}}>{row().symbol}</Button></th>
+         <td>{num(row().price,priceFormat)}</td><td class={pnlTone(row().changePct)}>{pct(row().changePct)}</td><td>{num(row().rangePct)}%</td>
+       </tr>}
+     </Index>
     </tbody></table></div>
-    <Show when={result()?.errors.market}><p class="analytics-note">{result()?.errors.market}</p></Show>
+    <p class="analytics-note">Wybór pary zatrzymuje symulację, żeby zachować kolejność rankingu.</p>
    </article>
  </main>
  <aside class="right analytics-context workspace-route-flow" data-workspace-secondary aria-label="Kontekst analityki">
@@ -123,6 +160,7 @@ export function AnalyticsPage(props:{symbols:readonly string[];theme:string;focu
    <div class="card-head"><b>Sesja 24 h</b><span>{s.symbol()}</span></div>
    <dl><div><dt>Maksimum</dt><dd>{num(selected()?.high,priceFormat)}</dd></div>
    <div><dt>Minimum</dt><dd>{num(selected()?.low,priceFormat)}</dd></div>
+   <div><dt>Zmiana 1 h</dt><dd class={pnlTone(s.data().momentum)}>{pct(s.data().momentum)}</dd></div>
    <div><dt>Próba notowań</dt><dd>{market().length ? num(market().length)+" par" : "—"}</dd></div></dl>
    <p class="summary-note">{selected()?"Znacznik notowania: "+clock.format(selected()!.time)+".":"Oczekuję na notowanie wybranej pary."} Źródło: dane syntetyczne.</p>
   </PanelCard>

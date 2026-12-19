@@ -1,6 +1,7 @@
 import { lazy, Show } from "solid-js";
 import { AnalyticsPage } from "../AnalyticsPage";
 import { ActionLink } from "../controls";
+import { DiagnosticsPanel } from "../DiagnosticsPanel";
 import { HomeHero } from "../HomeHero";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { MarketPulse } from "../MarketPulse";
@@ -14,6 +15,7 @@ import type { WorkspaceModel } from "./model";
 import type { WorkspaceLayout } from "./layout";
 
 const DemoChat = lazy(() => import("../DemoChat"));
+const PaperPanel = lazy(() => import("../paper/PaperPanel"));
 
 export function PageOutlet(props: {
   model: WorkspaceModel;
@@ -29,9 +31,9 @@ export function PageOutlet(props: {
     <WorkspacePageHeader
       class="account-hero public-hero"
       id="trading-home-title"
-      eyebrow="SYMULACJA RYNKU · TYLKO ODCZYT"
+      eyebrow="OBSERWACJA RYNKU · TYLKO ODCZYT"
       title="Przegląd rynku"
-      description="Dane syntetyczne. Ten symulator działa lokalnie i nie jest połączony z giełdą."
+      description="Puls rynku jest symulacją. Poniżej możesz przełączyć notowania wybranego instrumentu na Binance Spot."
     >
       <ActionLink
         class="public-action"
@@ -47,8 +49,8 @@ export function PageOutlet(props: {
       id="instrument-page-title"
       class="workspace-route-intro"
       title={symbol()}
-      eyebrow="SYMULACJA RYNKU"
-      description={(selected() ? formatContract(selected()!.contractType) : "Instrument") + " · tylko odczyt"}
+      eyebrow={s.dataSource() === "spot" ? "BINANCE SPOT" : "SYMULACJA RYNKU"}
+      description={s.dataSource() === "spot" ? "Rynek kasowy · tylko odczyt" : (selected() ? formatContract(selected()!.contractType) : "Instrument") + " · tylko odczyt"}
     >
       <ActionLink
         class="instrument-back-link"
@@ -103,20 +105,15 @@ export function PageOutlet(props: {
             {instrumentHeader()}
           </Show>
           <Show when={s.route.kind() === "home" || s.route.kind() === "instrument"}>
-            <MarketPanel model={model} />
+            <MarketPanel model={model} router={router} />
           </Show>
           <Show when={s.route.kind() === "chat"}>
             <DemoChat />
           </Show>
           <Show when={s.route.kind() === "orders"}>
-            <ActionLink
-              class="public-action"
-              href={href(workspacePaths.markets)}
-              onClick={(e) => open(e, workspacePaths.markets)}
-            >
-              Przejdź do rynków
-            </ActionLink>
+            <PaperPanel />
           </Show>
+          <DiagnosticsPanel readMarket={model.spotDiagnostics} />
         </main>
       </Show>
       <Show when={s.route.kind() === "analytics"}>

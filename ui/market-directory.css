@@ -158,3 +158,29 @@
     }
   }
 }
+
+.shell[data-route=markets] .layout .markets-full {
+  & .market-directory-head {flex-wrap:wrap;}
+  & .directory-order {
+    min-height:44px;margin-inline-start:auto;max-width:100%;
+    padding:0 12px;color:var(--ink);background:var(--directory-field);border:1px solid var(--directory-rule);
+  }
+  & .markets-list {--directory-row:71px;}
+  & .markets-list[data-windowed] {
+    position:relative;display:block;overflow-anchor:none;
+    & > li {position:absolute;inset-inline:0;height:var(--directory-row);}
+    & > li > a.directory-link {height:100%;min-height:0;}
+    & > li:not([aria-posinset="1"]) {border-top:1px solid var(--directory-rule);}
+    & > li .market-pair :is(strong,small) {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  }
+}
+@container market-directory (max-width: 760px) {
+  .shell[data-route=markets] .layout .markets-full {
+    & .directory-filter {width:100%;}
+    & .market-directory-head {display:flex;flex-flow:row wrap;gap:8px;}
+    & .markets-list {--directory-row:65px;}
+  }
+}
+@media (max-width:620px) {
+  .shell[data-route=markets][data-mobile-cards] .layout .markets-full .markets-list {--directory-row:66px;}
+}

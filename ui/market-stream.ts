@@ -20,10 +20,10 @@ const round = (price:number) => Number(price.toFixed(6));
 
 /** Each interval samples the same deterministic price curve. These are
  * illustrative candles, not an exchange's tape or a backtesting dataset. */
-export function candles(symbol:string, interval:ChartInterval, count:number):Candle[] {
+export function candles(symbol:string, interval:ChartInterval, count:number, endOffsetSeconds=0):Candle[] {
   const step = seconds[interval], price = priceCurve(symbol);
   return Array.from({length:count}, (_, index)=>{
-    const from = (index-count)*step;
+    const from = (index-count)*step + endOffsetSeconds;
     const open=price(from), close=price(from+step), mid=price(from+step/2);
     const wick=Math.min(.002,.00005*Math.sqrt(step))*open;
     return {

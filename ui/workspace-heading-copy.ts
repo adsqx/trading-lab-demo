@@ -9,7 +9,7 @@ export function workspaceHeadingFor(route:MarketRoute["kind"], expanded:boolean)
   case "markets":return {...common,id:"market-directory-title",title:"Rynki Krypto",description:marketDescription};
   case "analytics":return {...common,id:"analytics-title",title:"Analityka",description:"Zmiany cen i zakresy w symulowanej sesji."};
  case "chat":return {...common,id:"workspace-route-title",title:"Czat",description:"Lokalna symulacja bez AI. Odpowiedzi pochodzą z krótkiego słownika."};
-  case "orders":return {...common,id:"workspace-route-title",title:"Zlecenia",description:"Symulator pokazuje fikcyjny rynek. Zlecenia nie są obsługiwane."};
+  case "orders":return {...common,id:"workspace-route-title",title:"Zlecenia",description:"Portfel wirtualny do ćwiczeń. Bez składania zleceń na giełdzie."};
   default:return undefined;
  }
 }

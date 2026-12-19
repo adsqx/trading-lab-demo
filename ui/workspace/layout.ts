@@ -35,6 +35,34 @@ export function createWorkspaceLayout(model: WorkspaceModel) {
     });
   });
 
+  let bookmark: { symbol: string; top: number; compact: boolean; query: string } | undefined;
+
+  function remember(symbol: string) {
+    const link = panel?.querySelector<HTMLAnchorElement>('.directory-link[href^="/rynki/' + CSS.escape(symbol) + '"]');
+    bookmark = link && panel ? {
+      symbol, top: model.s.phone() ? panel.scrollTop : window.scrollY,
+      compact: model.s.compact(), query: model.s.search(),
+    } : undefined;
+  }
+
+  function restore() {
+    const saved = bookmark;
+    bookmark = undefined;
+    if (!saved || !panel || saved.query !== model.s.search()) return false;
+    const scroller = model.s.phone() ? panel : window;
+    if (model.s.phone() && !isEdgeLayout(mode())) motion.snap(saved.compact);
+    const list = panel.querySelector<HTMLElement>(".markets-list");
+    const index = model.matches().findIndex(item => item.symbol === saved.symbol);
+    if (!list || index < 0) return false;
+    // A remounted virtual list may not have its full height until layout.
+    requestAnimationFrame(() => {
+      if (!list.isConnected) return;
+      scroller.scrollTo({ top: saved.top, behavior: "instant" });
+      list.dispatchEvent(new CustomEvent("restore-row", {detail: index}));
+    });
+    return true;
+  }
+
   function reset() {
     motion.snap(false);
     panel?.scrollTo({ top: 0, behavior: "instant" });
@@ -46,6 +74,8 @@ export function createWorkspaceLayout(model: WorkspaceModel) {
     select,
     onScroll,
     reset,
+    remember,
+    restore,
     panelRef(element: HTMLDivElement) {
       panel = element;
     },

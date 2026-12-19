@@ -9,7 +9,10 @@
     "test": "bun test ui",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "paper": "bun run server/paper/server.ts",
+    "test:paper": "bun test server/paper",
+    "test:paper:e2e": "node scripts/paper-browser-smoke.cjs"
   },
   "dependencies": {
     "@adsq/chat-maker-core": "0.0.0-stream.13",
