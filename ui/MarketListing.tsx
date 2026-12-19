@@ -1,6 +1,7 @@
 import { Show } from "solid-js";
-import { Button, SearchField } from "./controls";
+import { Select, SearchField } from "./controls";
 import { formatContract, type Instrument } from "./market-catalog";
+import type { DirectoryOrder } from "./market-queries";
 import type { Quote } from "./simulator";
 import { tone } from "./model";
 import { sparkPath } from "./sparkline";
@@ -13,6 +14,8 @@ type DirectoryProps = {
   total:number;
   count:number;
   status?:string;
+  order:DirectoryOrder;
+  onSort:(value:DirectoryOrder)=>void;
   onQuery:(value:string)=>void;
 };
 
@@ -23,6 +26,14 @@ export function MarketTools(props:DirectoryProps) {
         <strong>Instrumenty</strong>
         <small aria-live="polite">{props.query.trim()?props.count+" / ":""}{props.total}</small>
       </div>
+      <Select class="directory-order" aria-label="Kolejność instrumentów" value={props.order}
+        onChange={event=>props.onSort(event.currentTarget.value as DirectoryOrder)}>
+        <option value="default">Domyślnie</option>
+        <option value="symbol">Nazwa A–Z</option>
+        <option value="gainers">Zmiana ↓</option>
+        <option value="losers">Zmiana ↑</option>
+        <option value="volume">Obrót ↓</option>
+      </Select>
       <label class="directory-filter" for={props.id}>
         <span class="sr-only">Szukaj instrumentu w symulatorze</span>
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
@@ -40,10 +51,6 @@ export function MarketTools(props:DirectoryProps) {
       <span>Zmiana 24 h</span>
     </div>
   </>;
-}
-
-export function MarketMore(props:{showMore:()=>void}) {
-  return <Button class="market-load-more" type="button" onClick={()=>props.showMore()}>Pokaż więcej instrumentów</Button>;
 }
 
 /** Hourly samples; the percentage uses the full simulated day. */

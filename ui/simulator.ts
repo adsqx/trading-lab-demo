@@ -1,6 +1,6 @@
 import { candles, sessionEnd } from "./market-stream";
 import type { Instrument } from "./market-catalog";
-import type { Level } from "./model";
+import type { Candle, Level } from "./model";
 import type { MarketAnalyticsRow } from "./analytics-source";
 
 const assets = ("BTC ETH SOL BNB XRP ADA DOT LINK LTC AVAX NEAR APT DOGE SUI AAVE ATOM WIF LDO OP ARB HBAR ICP " +
@@ -13,21 +13,28 @@ export const catalog:Instrument[]=["USDT","USDC"].flatMap(quoteAsset=>assets.map
 export type Quote={symbol:string; price:string; change:string; at:number; quoteVolume:string};
 export const quotes=new Map<string,Quote>();
 export const traces=new Map<string,number[]>();
-export const daily:MarketAnalyticsRow[]=catalog.map(({symbol})=>{
-  const sample=candles(symbol,"15m",96);
-  const price=Number(sample.at(-1)!.close), open=Number(sample[0].open);
-  const changePct=(price/open-1)*100;
-  let high=-Infinity,low=Infinity,quoteVolume=0;
-  const trace:number[]=[];
-  for(const [index,c] of sample.entries()){
-    if(index%4===3)trace.push(Number(c.close));
-    high=Math.max(high,Number(c.high));
-    low=Math.min(low,Number(c.low));
-    quoteVolume+=Number(c.volume)*Number(c.close);
+/** The baseline and the rolling replay use the same quote convention. */
+export function dailyQuote(symbol: string, sample: readonly Candle[], time: number): MarketAnalyticsRow {
+  const price = Number(sample.at(-1)!.close), open = Number(sample[0].open);
+  const changePct = (price / open - 1) * 100;
+  let high = -Infinity, low = Infinity, quoteVolume = 0;
+  for (const c of sample) {
+    high = Math.max(high, Number(c.high));
+    low = Math.min(low, Number(c.low));
+    quoteVolume += Number(c.volume) * Number(c.close);
   }
-  traces.set(symbol,trace);
-  quotes.set(symbol,{symbol,price:String(price),change:changePct.toFixed(3),at:sessionEnd,quoteVolume:String(quoteVolume)});
-  return {symbol,price,changePct,high,low,rangePct:(high-low)/low*100,quoteVolume,time:sessionEnd};
+  return {symbol, price, changePct, high, low, rangePct: (high-low)/low*100, quoteVolume, time};
+}
+
+export const daily: MarketAnalyticsRow[] = catalog.map(({symbol}) => {
+  const sample = candles(symbol, "15m", 96);
+  const row = dailyQuote(symbol, sample, sessionEnd);
+  const trace: number[] = [];
+  for (let i=3; i<sample.length; i+=4) trace.push(Number(sample[i].close));
+  traces.set(symbol, trace);
+  quotes.set(symbol, {symbol, price: String(row.price), change: row.changePct.toFixed(3),
+    at: sessionEnd, quoteVolume: String(row.quoteVolume)});
+  return row;
 });
 const snapshots=new Map(daily.map(row=>{
   const levels=(side:number):Level[]=>Array.from({length:5},(_,i)=>({

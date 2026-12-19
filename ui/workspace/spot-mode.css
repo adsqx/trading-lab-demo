@@ -1,0 +1,18 @@
+.spot-mode {
+  display:flex;
+  align-items:center;
+  gap:.625rem .875rem;
+  flex-wrap:wrap;
+  padding:.55rem .85rem;
+  margin:.25rem 0;
+  border-block:1px solid var(--border, currentColor);
+}
+.spot-mode-note {
+  margin:0;
+  font-size:.8rem;
+  line-height:1.35;
+}
+.public-demo-graph .spot-source-status, .public-depth .spot-source-status {
+  overflow-wrap:anywhere;
+  text-align:right;
+}

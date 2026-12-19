@@ -116,3 +116,17 @@ export function pulseRanking(quotes: Map<string, Quote>, listed: Set<string>, fa
   return {up, down, volume, rising, falling, flat, count: rising + falling + flat,
     watch: watched.map(symbol => quotes.get(symbol)!)};
 }
+
+export type DirectoryOrder = "default" | "symbol" | "gainers" | "losers" | "volume";
+
+export function orderDirectory(rows: Instrument[], order: DirectoryOrder, quotes: ReadonlyMap<string, Quote>) {
+  if (order === "default") return rows;
+  const symbolOrder = (a: Instrument, b: Instrument) => a.symbol.localeCompare(b.symbol);
+  if (order === "symbol") return rows.slice().sort(symbolOrder);
+  const score = (row: Instrument) => {
+    const q = quotes.get(row.symbol);
+    if (!q) return -Infinity;
+    return order === "volume" ? turnover(q) : order === "gainers" ? change(q) : -change(q);
+  };
+  return rows.slice().sort((a,b) => score(b) - score(a) || symbolOrder(a,b));
+}

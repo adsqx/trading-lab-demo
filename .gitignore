@@ -8,3 +8,6 @@ coverage/
 # Playwright artifacts
 playwright-report/
 test-results/
+
+# Local simulator data
+.data/

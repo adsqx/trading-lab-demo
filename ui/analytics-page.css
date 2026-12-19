@@ -120,3 +120,36 @@
  .analytics-metrics{gap:8px;}
  .analytics-page :is(th,td){padding-inline:4px;font-size:.77rem;overflow-wrap:anywhere;}
 }
+
+.analytics-playback,.analytics-updated,.breadth-scale {
+  display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;font-variant-numeric:tabular-nums;
+}
+.analytics-playback {gap:6px;flex-wrap:wrap;}
+.analytics-playback button {font-size:.84rem;}
+.analytics-updated strong {display:inline-flex;align-items:center;gap:7px;color:var(--ink);}
+.analytics-updated strong::before {content:"";width:8px;height:8px;border-radius:50%;background:var(--muted);}
+.analytics-updated strong.playing::before {background:var(--positive);}
+.analytics-updated span:last-child {margin-left:auto;}
+.analytics-breadth,.analytics-context dd {font-variant-numeric:tabular-nums;}
+.breadth-bar {display:flex;overflow:hidden;height:8px;border-radius:999px;background:var(--muted);}
+.breadth-bar span:first-child {background:var(--positive);}
+.breadth-bar span:last-child {background:var(--negative);}
+.breadth-scale {justify-content:space-between;margin-top:10px;font-size:.84rem;color:var(--muted);}
+.analytics-page .analytics-metric strong {font-size:clamp(1rem,3cqw,1.8rem);}
+.analytics-page .analytics-metric {padding:clamp(12px,2cqw,20px);}
+.analytics-page .analytics-card {padding:clamp(14px,2.7cqw,28px);}
+.analytics-page .analytics-table-scroll tr.chosen {background:var(--focus);}
+.shell.public-demo .analytics-context .gain {color:var(--positive);}
+.shell.public-demo .analytics-context .loss {color:var(--negative);}
+@container (max-width:615px) {
+  .analytics-updated span:last-child {margin-left:0;}
+  .analytics-page .analytics-metric strong {font-size:clamp(1rem,4.7cqw,1.4rem);}
+  .analytics-page .analytics-playback {width:100%;justify-content:space-between;}
+  .analytics-page .analytics-actions {width:100%;justify-content:space-between;}
+  .analytics-page .analytics-card header label,.analytics-page .analytics-card header input {width:100%;min-width:0;}
+}
+@container (max-width:435px) {
+  .analytics-page .analytics-playback button,.analytics-page .analytics-rank button {font-size:.8rem;padding-inline:8px;}
+  .analytics-page .breadth-scale {gap:4px;font-size:.78rem;}
+  .analytics-page .analytics-rank {width:100%;justify-content:space-between;}
+}

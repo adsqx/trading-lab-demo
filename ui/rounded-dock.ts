@@ -42,7 +42,7 @@ export function trackRoundedDock(shell:HTMLElement,panel:HTMLElement):()=>void {
 /** Measure the static geometry on resize and route switches. Scrolling itself
  * is handled by the browser's document ScrollTimeline, not a JS scroll listener. */
 export function trackDesktopOverflow(shell:HTMLElement,frame:HTMLElement,panel:HTMLElement,layer:HTMLElement):()=>void {
- if(!CSS.supports("animation-timeline","scroll(root block)")||!CSS.supports("animation-range","1px 2px"))return ()=>{};
+ const supportsDock=CSS.supports("animation-timeline","scroll(root block)")&&CSS.supports("animation-range","1px 2px");
  const media=matchMedia("(min-width:621px)");
  const nav=shell.querySelector<HTMLElement>(".topbar");
  if(!nav)return ()=>{};
@@ -63,6 +63,25 @@ export function trackDesktopOverflow(shell:HTMLElement,frame:HTMLElement,panel:H
      if(frame.hasAttribute("data-native-dock"))clear();
      return;
    }
+   // Keep rails in normal document coordinates. Counter-translation in a
+   // scrolling animation previously started only after the hero moved.
+   if(shell.dataset.route==="analytics" || shell.dataset.route==="instrument"){
+     if(frame.hasAttribute("data-native-dock"))clear();
+     const rails=panel.querySelectorAll<HTMLElement>(".workspace-left-rail,.analytics-context,.public-depth");
+     for(const rail of rails)rail.style.removeProperty("--rail-anchor");
+     const anchors=Array.from(rails,rail=>{
+       const {top,height}=rail.getBoundingClientRect();
+       // Do not trap controls below the fold on a short or zoomed viewport.
+       const anchor=top+window.scrollY;
+       return anchor+height<=innerHeight ? anchor+"px" : "auto";
+     });
+     rails.forEach((rail,index)=>rail.style.setProperty("--rail-anchor",anchors[index]));
+     return;
+   }
+   if(!supportsDock || shell.dataset.route==="markets"){
+     if(frame.hasAttribute("data-native-dock"))clear();
+     return;
+   }
    const y=window.scrollY,navHeight=nav.getBoundingClientRect().height;
    const pageStart=frame.getBoundingClientRect().top+y;
    const hero=Math.max(0,layer.getBoundingClientRect().top+y-pageStart);
@@ -71,21 +90,7 @@ export function trackDesktopOverflow(shell:HTMLElement,frame:HTMLElement,panel:H
    const travel=fullHeight-viewHeight;
    const start=Math.max(0,pageStart-navHeight);
    const end=start+Math.max(1,travel);
-   let railTravel=hero+6;
-   if(shell.dataset.route==="instrument"){
-     // In the edge-to-edge layout the backdrop starts at zero while the
-     // actual rails still follow a title. Use their untransformed grid
-     // position to begin pinning below the toolbar, not halfway down it.
-     const rail=panel.querySelector<HTMLElement>(".sidebar,.public-depth");
-     if(rail){
-       const offset=(node:HTMLElement)=>{
-         let top=0;
-         for(let el:HTMLElement|null=node;el;el=el.offsetParent as HTMLElement|null)top+=el.offsetTop;
-         return top;
-       };
-       railTravel=Math.max(0,offset(rail)-offset(panel)-16);
-     }
-   }
+   const railTravel=hero+6;
    const sideStart=Math.min(end-.5,start+railTravel);
    set("--desktop-primary-height",navHeight);
    set("--desktop-sheet-height",fullHeight);
@@ -102,7 +107,7 @@ export function trackDesktopOverflow(shell:HTMLElement,frame:HTMLElement,panel:H
  const resized=new ResizeObserver(schedule);
  resized.observe(nav);resized.observe(panel);
  const watch=new MutationObserver(schedule);
- watch.observe(shell,{attributes:true,attributeFilter:["data-route","data-ui-layout","data-layout-surface","data-desktop-width"]});
+ watch.observe(shell,{attributes:true,attributeFilter:["data-route","data-ui-layout","data-layout-surface","data-desktop-width","data-left-rail"]});
  media.addEventListener("change",schedule);window.addEventListener("resize",schedule);
  schedule();
  return ()=>{

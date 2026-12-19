@@ -75,3 +75,48 @@ test("one frame per input burst; disposal cancels queued and stale work", () => 
   expect(paints).toBe(2);
   expect(output).toHaveLength(2);
 });
+
+test("exchange rendering waits for actual snapshot and can replace bounded data without losing annotations", () => {
+  const output: ChartOutput[] = [];
+  let tick = () => {};
+  const ctx = new Proxy<Partial<CanvasRenderingContext2D>>({
+    canvas: { width: 0, height: 0 } as HTMLCanvasElement,
+  }, { get: (target, key) => Reflect.get(target, key) ?? (() => {}) }) as CanvasRenderingContext2D;
+  const runtime = createChartRuntime(ctx, { ...series, source:"spot" }, m => output.push(m), undefined, paint => {
+    tick = paint;
+    return () => {};
+  });
+  const last = () => {
+    const m = output.at(-1);
+    if (m?.kind !== "summary") throw new Error("Missing chart frame");
+    return m;
+  };
+  runtime.send(config);
+  tick();
+  expect(last().info.count).toBe(0);
+  expect(last().info.active).toBeUndefined();
+  expect(last().drawMs).toBeUndefined();
+
+  const rows = candles(series.symbol, series.interval, 400);
+  runtime.send({kind:"candles",rows});
+  runtime.send({kind:"diagnostics",active:true});
+  tick();
+  expect(last().info.active).toBe(rows.at(-1));
+  expect(last().drawMs).toBeGreaterThanOrEqual(0);
+  runtime.send({kind:"gesture",value:{action:"draw"}});
+  runtime.send({kind:"gesture",value:{action:"place"}});
+  runtime.send({kind:"gesture",value:{action:"step",by:-4}});
+  runtime.send({kind:"gesture",value:{action:"place"}});
+  tick();
+  expect(last().checkpoint?.trends).toHaveLength(1);
+  expect(last().drawMs).toBeUndefined();
+  runtime.send({kind:"candles",rows:rows.slice(-82)});
+  tick();
+  expect(last().info.lines).toBe(1);
+
+  runtime.send({kind:"config",palette:config.palette,size:{width:12_000,height:8_000,dpr:3}});
+  tick();
+  expect(ctx.canvas.width * ctx.canvas.height).toBeLessThanOrEqual(8_388_608);
+  expect(Math.max(ctx.canvas.width,ctx.canvas.height)).toBeLessThanOrEqual(4096);
+  runtime.dispose();
+});

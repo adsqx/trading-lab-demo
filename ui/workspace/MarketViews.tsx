@@ -1,18 +1,24 @@
 import { For, Show } from "solid-js";
+import { createMarketWindow } from "./market-window";
+import { ActionLink } from "../controls";
+import { isPaperSymbol, paperIntentPath } from "../paper/intent";
+import "../paper/market-paper.css";
 import { MarketChart } from "../ChartControls";
-import { MarketTools, MarketMore, MarketListing } from "../MarketListing";
+import { MarketTools, MarketListing } from "../MarketListing";
 import { catalog, quotes, traces } from "../simulator";
 import { marketPath } from "../market-route";
 import { format as f, tone } from "../model";
 import type { WorkspaceRouter } from "../routing/router";
 import type { WorkspaceModel } from "./model";
+import { SpotMode, spotPriceStatus } from "./SpotMode";
 
 export function MarketDirectory(props: {
   model: WorkspaceModel;
   router: WorkspaceRouter;
   expanded: boolean;
 }) {
-  const { s, matches, search, showMore } = props.model;
+  const { s, matches, search, sort } = props.model;
+  const view = createMarketWindow(() => matches().length);
   const { href, open } = props.router;
   return (
     <section
@@ -25,108 +31,130 @@ export function MarketDirectory(props: {
           query={s.search()}
           count={matches().length}
           total={catalog.length}
-          onQuery={search}
+          order={s.order()}
+          onSort={order => { sort(order); view.reset(); }}
+          onQuery={text => { search(text); view.reset(); }}
         />
-        <ul class="markets-list" aria-label="Instrumenty w symulatorze">
-          <For each={matches().slice(0, s.limit())}>
-            {(item) => (
-              <li class="public-market-row">
-                <a
-                  class="directory-link"
-                  href={href(marketPath(item.symbol))}
-                  onClick={(e) => open(e, marketPath(item.symbol))}
-                >
-                  <MarketListing
-                    item={item}
-                    quote={quotes.get(item.symbol)}
-                    samples={traces.get(item.symbol)}
-                  />
+        <ul class="markets-list" aria-label="Instrumenty w symulatorze" ref={view.ref}
+          data-windowed={view.windowed() || undefined} style={{height: view.height()}}>
+          <For each={view.indexes()}>{index => {
+            const item = () => matches()[index];
+            return (
+              <li class="public-market-row" aria-posinset={index+1} aria-setsize={matches().length}
+                style={{top: view.top(index)}}>
+                <a class="directory-link" href={href(marketPath(item().symbol))}
+                  onFocus={() => view.pin(index)} onBlur={() => view.unpin(index)}
+                  onKeyDown={event => view.navigate(event, index)}
+                  onClick={event => open(event, marketPath(item().symbol))}>
+                  <MarketListing item={item()} quote={quotes.get(item().symbol)}
+                    samples={traces.get(item().symbol)} />
                 </a>
               </li>
-            )}
-          </For>
+            );
+          }}</For>
         </ul>
         <Show when={!matches().length}>
           <p role="status" class="markets-note">
             Nie znaleziono pasujących instrumentów.
           </p>
         </Show>
-        <Show when={matches().length > s.limit()}>
-          <MarketMore showMore={showMore} />
-        </Show>
       </div>
     </section>
   );
 }
 
-export function MarketPanel(props: { model: WorkspaceModel }) {
-  const { s, market, symbol, selected, sheet, setInterval } = props.model;
+export function MarketPanel(props: { model: WorkspaceModel; router: WorkspaceRouter }) {
+  const { s, market, symbol, selected, sheet, setInterval, spot, chartInterval, spotSupported } = props.model;
+  const symbolForPaper = () => {
+    const value = symbol();
+    return isPaperSymbol(value) ? value : null;
+  };
+  const live = () => s.dataSource() === "spot";
+  const values = () => live() ? spot().ticker : market();
+  const book = () => live() ? spot().book : market();
+  const status = () => live() ? spotPriceStatus(spot()) : "symulacja";
   return (
     <>
-      <section class="card graph public-demo-graph" aria-label="Wykres rynku">
-        <header class="card-head">
-          <b>{symbol()}</b>
-          <span role="status">Cena: symulacja</span>
-        </header>
-        <div class="price">
-          <strong>{f(market().lastPrice, 10)}</strong>
-          <small>{selected()?.quoteAsset}</small>
-          <span class={tone(market().priceChangePercent)}>
-            {market().priceChangePercent == null ? "—" : f(market().priceChangePercent) + "%"}
-          </span>
-          <small class="mobile-quote-state" role="status">
-            symulacja
-          </small>
-        </div>
-        <MarketChart
-          symbol={symbol()}
-          interval={s.interval()}
-          onInterval={setInterval}
-          tall={sheet()}
-          theme={s.theme()}
-        />
-        <div class="market-strip">
-          <span>
-            24H MAX <b>{f(market().highPrice)}</b>
-          </span>
-          <span>
-            24H MIN <b>{f(market().lowPrice)}</b>
-          </span>
-          <span>
-            OBRÓT 24H <b>{f(market().quoteVolume, 0)}</b>
-          </span>
-        </div>
-      </section>
-      <section class="card public-depth">
-        <header class="card-head">
-          <b>Arkusz zleceń</b>
-          <span>Top 5 · symulacja</span>
-        </header>
-        <div class="public-depth-grid">
-          <div>
-            <h3>Kupno</h3>
-            <For each={market().bids?.slice(0, 5)} fallback={<p>Brak danych.</p>}>
-              {(level) => (
-                <div class="book-row bid">
-                  <span>{f(level.price, 10)}</span>
-                  <span>{f(level.quantity, 6)}</span>
-                </div>
-              )}
-            </For>
+      <SpotMode model={props.model} />
+      <Show when={!live() || spotSupported()}>
+        <section class="card graph public-demo-graph" aria-label="Wykres rynku">
+          <header class="card-head">
+            <b>{symbol()}</b>
+            <span class="spot-source-status">Cena: {status()}</span>
+          </header>
+          <div class="price">
+            <strong>{f(values()?.lastPrice, 10)}</strong>
+            <small>{live() ? "USDT" : selected()?.quoteAsset}</small>
+            <span class={tone(values()?.priceChangePercent)}>
+              {values()?.priceChangePercent == null ? "—" : f(values()?.priceChangePercent) + "%"}
+            </span>
+            <small class="mobile-quote-state">{status()}</small>
           </div>
-          <div>
-            <h3>Sprzedaż</h3>
-            <For each={market().asks?.slice(0, 5)} fallback={<p>Brak danych.</p>}>
-              {(level) => (
-                <div class="book-row ask">
-                  <span>{f(level.price, 10)}</span>
-                  <span>{f(level.quantity, 6)}</span>
-                </div>
-              )}
-            </For>
+          <MarketChart
+            symbol={symbol()}
+            interval={chartInterval()}
+            source={live() ? "spot" : undefined}
+            rows={live() ? spot().rows : undefined}
+            onInterval={setInterval}
+            tall={sheet()}
+            theme={s.theme()}
+          />
+          <div class="market-strip">
+            <span>
+              24H MAX <b>{f(values()?.highPrice)}</b>
+            </span>
+            <span>
+              24H MIN <b>{f(values()?.lowPrice)}</b>
+            </span>
+            <span>
+              OBRÓT 24H <b>{f(values()?.quoteVolume, 0)}</b>
+            </span>
           </div>
-        </div>
-      </section>
+          <Show when={symbolForPaper()}>{instrument=>
+            <div class="paper-market-intents" role="group" aria-label="Symulowane zlecenia">
+              <For each={["buy", "sell"] as const}>{side=>{
+                const path = () => paperIntentPath(instrument(), side);
+                return <ActionLink href={props.router.href(path())} onClick={event=>props.router.open(event,path())}>
+                  {side === "buy" ? "Kup w symulacji" : "Sprzedaj w symulacji"}
+                </ActionLink>;
+              }}</For>
+            </div>
+          }</Show>
+        </section>
+        <section class="card public-depth">
+          <header class="card-head">
+            <b>Arkusz zleceń</b>
+            <span class="spot-source-status">{live() ? "Binance Spot · Top 5 · REST" : "Top 5 · symulacja"}</span>
+          </header>
+          <div class="public-depth-grid">
+            <div>
+              <h3>Kupno</h3>
+              <For each={book()?.bids?.slice(0, 5)} fallback={<p>Brak danych.</p>}>
+                {(level) => (
+                  <div class="book-row bid">
+                    <span>{f(level.price, 10)}</span>
+                    <span>{f(level.quantity, 6)}</span>
+                  </div>
+                )}
+              </For>
+            </div>
+            <div>
+              <h3>Sprzedaż</h3>
+              <For each={book()?.asks?.slice(0, 5)} fallback={<p>Brak danych.</p>}>
+                {(level) => (
+                  <div class="book-row ask">
+                    <span>{f(level.price, 10)}</span>
+                    <span>{f(level.quantity, 6)}</span>
+                  </div>
+                )}
+              </For>
+            </div>
+          </div>
+          <Show when={live() && spot().bookAt}>
+            <p class="spot-mode-note">{spot().bookStale ? "Nieaktualny odczyt: " : "Ostatni odczyt: "}<time datetime={new Date(spot().bookAt!).toISOString()}>{new Date(spot().bookAt!).toLocaleTimeString("pl-PL")}</time></p>
+          </Show>
+        </section>
+      </Show>
     </>
   );
 }

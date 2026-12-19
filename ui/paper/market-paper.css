@@ -1,0 +1,4 @@
+.paper-market-intents{display:flex;flex-wrap:wrap;gap:7px;padding:8px 10px 11px}
+.paper-market-intents [data-ui-control=link]{display:inline-flex;align-items:center;min-height:44px;padding:3px 11px;
+  color:var(--ink);background:var(--rail);border:1px solid var(--border);border-radius:8px;font-size:12px}
+.paper-market-intents [data-ui-control=link]:is(:focus-visible,:hover){border-color:var(--accent)}

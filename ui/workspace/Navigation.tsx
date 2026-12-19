@@ -130,7 +130,7 @@ export function WorkspaceHeader(props: NavigationProps & { layout: WorkspaceLayo
         </a>
         <Navigation model={model} router={router} />
         <InstrumentLookup catalog={catalog} navigate={navigate} searchAll={showSearch} />
-        <p>DANE SYNTETYCZNE</p>
+        <p>{s.dataSource() === "spot" && (s.route.kind() === "home" || s.route.kind() === "instrument") ? "KATALOG: SYMULACJA" : "DANE SYNTETYCZNE"}</p>
         <div class="top-actions public-top-actions">
           <DesktopLayoutPicker value={layoutForViewport(variant.value(), false)} onSelect={selectLayout} />
           <LayoutWidthButton fullWidth={variant.fullWidth()} onToggle={variant.toggleWidth} />
