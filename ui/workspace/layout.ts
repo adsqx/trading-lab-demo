@@ -1,26 +1,15 @@
 import { onCleanup, onMount } from "solid-js";
-import { isEdgeLayout, layoutForViewport, useLayoutVariant, type LayoutVariant } from "../layout-variant";
-import { createHeaderMotion } from "../mobile-header-motion";
+import { headerCompactAt, observeDocumentHeader } from "../fixed-workspace";
 import type { WorkspaceModel } from "./model";
 import { workspaceScrollOwner } from "./scroll-owner";
 
 export function createWorkspaceLayout(model: WorkspaceModel) {
-  const variant = useLayoutVariant();
-  const mode = () => layoutForViewport(variant.value(), model.s.phone());
-  const motion = createHeaderMotion(model.setCompact);
-  let panel: HTMLDivElement | undefined;
   let viewport: HTMLDivElement | undefined;
-  let header: HTMLElement | undefined;
-
-  function select(value: LayoutVariant) {
-    if (model.s.phone() && (isEdgeLayout(value) || isEdgeLayout(variant.value()))) motion.snap(false);
-    variant.select(value);
-  }
-
+  observeDocumentHeader(model.s.phone, model.s.compact, model.setCompact);
   function onScroll() {
-    if (!viewport || isEdgeLayout(mode()) || !model.s.phone() || model.sheet()) return;
-    if (viewport.scrollTop >= 12 && !motion.desired()) void motion.animate(true, header, panel);
-    else if (viewport.scrollTop <= 2 && motion.desired()) void motion.animate(false, header, panel);
+    if (!viewport || !model.s.phone() || model.sheet()) return;
+    const compact = headerCompactAt(viewport.scrollTop, model.s.compact());
+    if (compact !== model.s.compact()) model.setCompact(compact);
   }
 
   onMount(() => {
@@ -29,13 +18,12 @@ export function createWorkspaceLayout(model: WorkspaceModel) {
     history.scrollRestoration = "manual";
     const sync = () => {
       model.setPhone(media.matches);
-      motion.snap(false);
+      model.setCompact(false);
     };
     sync();
     media.addEventListener("change", sync);
     onCleanup(() => {
       media.removeEventListener("change", sync);
-      motion.clear();
       history.scrollRestoration = restoration;
     });
   });
@@ -55,7 +43,7 @@ export function createWorkspaceLayout(model: WorkspaceModel) {
     bookmark = undefined;
     if (!saved || !viewport || saved.query !== model.s.search()) return false;
     const panel = viewport;
-    if (model.s.phone() && !isEdgeLayout(mode())) motion.snap(saved.compact);
+    model.setCompact(saved.compact);
     const list = panel.querySelector<HTMLElement>(".markets-list");
     const index = model.matches().findIndex(item => item.symbol === saved.symbol);
     if (!list || index < 0) return false;
@@ -69,25 +57,16 @@ export function createWorkspaceLayout(model: WorkspaceModel) {
   }
 
   function reset() {
-    motion.snap(false);
+    model.setCompact(false);
     if (viewport) workspaceScrollOwner(viewport, model.s.phone()).scrollTo({ top: 0, behavior: "instant" });
   }
   return {
-    variant,
-    mode,
-    select,
     onScroll,
     reset,
     remember,
     restore,
-    panelRef(element: HTMLDivElement) {
-      panel = element;
-    },
     scrollRef(element: HTMLDivElement) {
       viewport = element;
-    },
-    headerRef(element: HTMLElement) {
-      header = element;
     },
   };
 }

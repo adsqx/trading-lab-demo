@@ -33,8 +33,14 @@ test("paper preview does not write, and a lost acknowledgement replays the same 
   await panel.getByLabel("Ilość w jednostkach instrumentu").fill("1");
   await panel.getByRole("button",{name:"Sprawdź kupno"}).click();
   expect(posts).toHaveLength(0);
-  await expect(panel.getByRole("heading",{name:"Kupno · 1 ETHUSDT"})).toBeFocused();
-  await panel.getByRole("button",{name:"Potwierdź symulację"}).click();
+  const dialog=page.getByRole("dialog",{name:"Kupno · 1 ETHUSDT"});
+  await expect(dialog.getByRole("heading")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(panel.getByRole("button",{name:"Sprawdź kupno"})).toBeFocused();
+  expect(posts).toHaveLength(0);
+  await panel.getByRole("button",{name:"Sprawdź kupno"}).click();
+  await dialog.getByRole("button",{name:"Potwierdź symulację"}).click();
   await expect(panel.getByRole("alert")).toContainText("Nie ma potwierdzenia zapisu");
   await page.reload();
   await expect(panel.getByRole("alert")).toContainText("Nie ma potwierdzenia zapisu");
@@ -58,7 +64,7 @@ test("chart Buy/Sell opens one shared simulator with side and instrument chosen,
     await page.goto("/rynki/SOLUSDT?uklad=obecny");
     const market=page.getByRole("group",{name:"Symulowane zlecenia"});
     await market.getByRole("link",{name:side+" w symulacji"}).click();
-    await expect(page).toHaveURL(new RegExp("/zlecenia\\?.*uklad=obecny.*papier=SOLUSDT.*kierunek="+suffix));
+    await expect(page).toHaveURL(new RegExp("/zlecenia\\?papier=SOLUSDT.*kierunek="+suffix));
     const panel=page.getByRole("region",{name:"Portfel testowy"});
     await expect(panel.getByLabel("Instrument",{exact:true})).toHaveValue("SOLUSDT");
     await expect(panel.getByRole("button",{name:side,exact:true})).toHaveAttribute("aria-pressed","true");

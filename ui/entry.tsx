@@ -17,6 +17,8 @@ import "./workspace-rail.css";
 import "./controls/controls.css";
 import "./workspace-layout.css";
 
+import "./workspace-editorial.css";
+
 const root=document.getElementById("app");
 if(!root)throw Error("Brak kontenera aplikacji.");
 render(()=><PublicDemo/>,root);

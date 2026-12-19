@@ -57,7 +57,7 @@ test("every SPA view mounts one persistent workspace and preserves route data", 
   await expect(page.getByRole("heading",{level:1})).toHaveText("Rynki Krypto");
   await sameShell(page);
   await page.locator(".markets-list").getByRole("link").first().click();
-  await expect(page).toHaveURL(/\/rynki\/[A-Z0-9]+\?/);
+  await expect(page).toHaveURL(/\/rynki\/[A-Z0-9]+$/);
   await expect(page.locator("canvas.worker-chart")).toHaveAttribute("data-visible-bars",/^[1-9]\d*$/);
   await sameShell(page);
   if(isMobile) {

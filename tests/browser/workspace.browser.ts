@@ -1,17 +1,19 @@
 import { expect, test } from '@playwright/test';
 
-test('loads the instrument by URL and keeps layout on back and reload', async ({ page }) => {
+test('loads the instrument by URL and upgrades old layout links to the fixed workspace', async ({ page }) => {
   await page.goto('/rynki?uklad=obecny&szerokosc=pelna');
   const instrument = page.getByRole('link', { name: /ETH\s*\/\s*USDT|ETHUSDT/i }).first();
   await expect(instrument).toBeVisible();
+  await expect(page.locator('.shell')).toHaveAttribute('data-ui-layout', 'wczesniejszy');
   await instrument.click();
-  await expect(page).toHaveURL(/\/rynki\/ETHUSDT\?uklad=obecny&szerokosc=pelna/);
+  await expect(page).toHaveURL(/\/rynki\/ETHUSDT$/);
   await expect(page.locator('canvas.worker-chart')).toHaveAttribute('data-visible-bars', /^[1-9]\d*$/);
   await page.reload();
   await expect(page).toHaveTitle(/ETHUSDT/);
   await page.goBack();
   await expect(page).toHaveURL(/\/rynki\?uklad=obecny&szerokosc=pelna/);
   await expect(instrument).toBeVisible();
+  await expect(page.locator('.shell')).toHaveAttribute('data-ui-layout', 'wczesniejszy');
 });
 
 test('charts allow annotations and undo', async ({ page }) => {

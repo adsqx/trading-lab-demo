@@ -1,4 +1,5 @@
 import { IconButton } from "./controls";
+import { Wordmark } from "./Wordmark";
 import {onCleanup, onMount} from "solid-js";
 import {createSolidStore} from "@adsq/solid-signal-store";
 export const workspaceRailWidths=["wide","icons"] as const;
@@ -30,10 +31,7 @@ function WorkspaceRailControl(props:{width:WorkspaceRailWidth;select:(v:Workspac
 export function WorkspaceRailHead(props:{width:WorkspaceRailWidth;select:(v:WorkspaceRailWidth)=>void}){
   return <div class="workspace-rail-head">
     <div class="workspace-rail-brand">
-      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
-        <path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/>
-      </svg>
-      <strong>Twoja przestrzeń</strong>
+      <Wordmark/>
     </div>
     <WorkspaceRailControl width={props.width} select={props.select}/>
   </div>;
