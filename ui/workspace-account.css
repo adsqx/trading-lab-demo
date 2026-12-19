@@ -45,43 +45,11 @@
   .dashboard-account-link {min-height:44px;}
   #app .shell > .mobile-topbar[data-account-topbar] { overflow:visible; gap:7px; }
   #app .shell > .mobile-topbar .mobile-account-slot {flex:1; min-width:0; padding-inline-start:4px;}
-  #app .shell > .mobile-topbar [hidden],
-  #app .shell > .mobile-topbar[data-search-expanded] > :is(.mobile-theme,.workspace-notifications-trigger) {display:none!important;}
-  #app .shell > .mobile-topbar[data-account-topbar] :is(.mobile-search-trigger,.workspace-notifications-trigger,.mobile-search-back) {
+  #app .shell > .mobile-topbar[data-account-topbar] :is(.mobile-search-trigger,.workspace-notifications-trigger) {
     display:grid; place-items:center; place-content:center; flex:0 0 44px; width:44px; height:44px; min-height:44px;
     padding:0; border-radius:50%; color:var(--ink); background:var(--ctl-surface); border:1px solid var(--ctl-line);
     box-shadow:var(--ctl-shadow); pointer-events:auto;
   }
   #app .shell > .mobile-topbar[data-account-topbar] .mobile-search-trigger span {display:none;}
-  #app .shell > .mobile-topbar[data-account-topbar] :is(.mobile-search-trigger,.workspace-notifications-trigger,.mobile-search-back) > svg {width:20px;height:20px;}
-  #app .shell > .mobile-topbar .mobile-search-dock {
-    display:flex; align-items:center; flex:1; gap:6px; min-width:0; position:relative; pointer-events:auto;
-  }
-  #app .shell > .mobile-topbar .mobile-search-dock .instrument-lookup {
-    display:flex; flex:1; min-width:0; align-items:center; gap:8px; height:44px; padding-inline:10px 5px;
-    border-radius:999px; border:1px solid var(--ctl-line); color:var(--muted); background:var(--ctl-surface);
-  }
-  #app .shell > .mobile-topbar .mobile-search-dock .instrument-lookup > input {flex:1; align-self:stretch; min-width:0; font-size:16px;}
-  #app .shell > .mobile-topbar .mobile-search-dock .instrument-lookup > input::placeholder {font-size:.76rem;}
-  #app .shell > .mobile-topbar .mobile-search-dock .instrument-lookup > svg {flex:none; height:17px; width:17px;}
-  #app .shell > .mobile-topbar .mobile-search-dock .lookup-clear {width:28px; height:28px;}
-  #app .shell > .mobile-topbar .mobile-search-dock .lookup-popover {
-    position:absolute; z-index:1; inset:calc(100% + 8px) 0 auto; transform:none; min-width:0; width:auto;
-    max-height:max(110px,min(50dvh,310px)); overflow-y:auto; overscroll-behavior:contain;
-    padding:8px; border:1px solid var(--ctl-line); border-radius:20px; background:var(--ctl-surface);
-    box-shadow:0 12px 35px #10101533;
-  }
-  #app .shell > .mobile-topbar .mobile-search-dock .lookup-popover button {
-    display:flex; align-items:center; justify-content:space-between; gap:6px; width:100%; min-height:44px;
-    color:var(--ink); background:transparent; border:0; font-size:.8rem; text-align:left;
-  }
-  #app .shell > .mobile-topbar .mobile-search-dock .lookup-caption {
-    display:block; padding:6px 11px; font-size:.72rem; color:var(--muted);
-  }
-  #app .shell > .mobile-topbar .mobile-search-dock :is(.lookup-popover button span,.lookup-popover p) {
-    font-size:.68rem; color:var(--muted);
-  }
-  #app .shell > .mobile-topbar .mobile-search-dock .lookup-popover button[aria-selected="true"] {background:var(--focus);}
-
-  #app .shell > .mobile-topbar .mobile-search-dock .lookup-popover .lookup-all {justify-content:center; padding-inline:7px; color:var(--accent); background:var(--control-active);}
+  #app .shell > .mobile-topbar[data-account-topbar] :is(.mobile-search-trigger,.workspace-notifications-trigger) > svg {width:20px;height:20px;}
 }
