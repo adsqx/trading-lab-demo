@@ -109,11 +109,15 @@ test("the rounded desktop rim remains visible through real native scrolling",asy
       bodyScroll:document.scrollingElement?.scrollTop, inner:scroller.scrollTop, overflow:getComputedStyle(scroller).overflowY,
       lip:box(".workspace-frame-lip"), left:box(".workspace-left-rail"), right:box(".workspace-context"),
       title:box(".workspace-heading")[1], radius:frame.borderTopLeftRadius,
-      outline:frame.borderTopColor, cutouts:getComputedStyle(lip.querySelector("span")!).maskImage, cap:cap.backgroundAttachment.split(", ").every(layer=>layer==="fixed"),
+      outline:frame.borderTopColor, strokes:[frame.borderTopWidth,frame.borderRightWidth,frame.boxShadow,frame.outlineStyle],
+      cutouts:getComputedStyle(lip.querySelector("span")!).maskImage, cap:cap.backgroundColor,
+      lipShift:lip.querySelector("span")!.getBoundingClientRect().bottom-lip.getBoundingClientRect().top,
+      layoutHeight:panel.offsetHeight,
     };
   });
   const start=await read();
-  expect(start).toMatchObject({top:0,inner:0,radius:"32px",outline:"rgba(0, 0, 0, 0)",cap:true,overflow:"visible"});
+  expect(start).toMatchObject({top:0,inner:0,radius:"0px",outline:"rgba(0, 0, 0, 0)",strokes:["0px","0px","none","none"],
+    cap:"rgba(0, 0, 0, 0)",overflow:"visible"});
   expect(start.cutouts.match(/radial-gradient/g)).toHaveLength(2);
   await page.mouse.move(650,430);
   for(const dy of [16,49,220,590,-310,-1200]){
@@ -126,7 +130,8 @@ test("the rounded desktop rim remains visible through real native scrolling",asy
     expect(after.lip).toEqual(start.lip);
     expect(after.left).toEqual(start.left);
     expect(after.right).toEqual(start.right);
-    expect(after.title).toBeCloseTo(start.title-after.top,0);
+    expect(Math.abs(after.title-(start.title-after.top+after.lipShift-start.lipShift))).toBeLessThan(.25);
+    expect(after.layoutHeight).toBe(start.layoutHeight);
     expect(after.panelY).toBeCloseTo(start.panelY-after.top,0);
     expect(after.outline).toBe(start.outline);
   }

@@ -129,16 +129,15 @@
   /* Match the phone: the controls move on the compositor, then commit a
      shorter bar. The trailing 16px preserves the document/rail geometry. */
   .shell[data-theme][data-ui-layout] > .topbar {
-    --desktop-compact-shift:8px;
-    --desktop-motion:180ms;
+    --desktop-compact-shift:calc(var(--workspace-frame-rise) / 2);
     isolation:isolate; background:none; box-shadow:none; pointer-events:none;
     align-items:flex-start;margin-block-end:0;
-    transition:height 0s var(--desktop-motion),margin-block-end 0s var(--desktop-motion);
+    transition:height 0s var(--workspace-frame-motion),margin-block-end 0s var(--workspace-frame-motion);
   }
   .shell[data-theme][data-ui-layout] > .topbar > * {
     position:relative;inset-block-start:calc(var(--workspace-topbar-height) / 2);
     pointer-events:auto;transform:translate3d(0,-50%,0);
-    transition:transform var(--desktop-motion) ease-out;
+    transition:transform var(--workspace-frame-motion) ease-out;
   }
   .shell[data-theme][data-ui-layout][data-header=compact] > .topbar {
     height:calc(var(--workspace-topbar-height) - 2 * var(--desktop-compact-shift));
@@ -146,9 +145,6 @@
   }
   .shell[data-theme][data-ui-layout][data-header=compact] > .topbar > * {
     transform:translate3d(0,calc(-50% - var(--desktop-compact-shift)),0);
-  }
-  @media (prefers-reduced-motion:reduce) {
-    .shell[data-theme][data-ui-layout] > .topbar {--desktop-motion:0ms;}
   }
 }
 @media (max-width:620px) {

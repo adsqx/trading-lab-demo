@@ -127,7 +127,9 @@ test("the header eases both directions and keeps desktop scroll geometry fixed",
         box:bar.getBoundingClientRect().height,
         motion:phone?panel.getBoundingClientRect().top:control.getBoundingClientRect().y,
         rail:rail.getBoundingClientRect().y,
-        rim:rim.getBoundingClientRect().y,
+        rim:rim.querySelector("span")!.getBoundingClientRect().bottom,
+        center:panel.querySelector(".workspace-main")!.getBoundingClientRect().top+(phone?0:window.scrollY),
+        layoutHeight:panel.offsetHeight,
         focus:document.activeElement===control && getComputedStyle(control).visibility==="visible",
         scroll:phone?window.scrollY:viewport.scrollTop,
       };
@@ -152,7 +154,13 @@ test("the header eases both directions and keeps desktop scroll geometry fixed",
     const intermediate=series.filter(f=>f.motion>close.motion+.2&&f.motion<open.motion-.2);
     expect(intermediate.length).toBeGreaterThan(2);
     expect(series.every(f=>f.focus&&f.scroll===0)).toBe(true);
-    if(!isMobile)expect(series.every(f=>f.rail===open.rail&&f.rim===open.rim)).toBe(true);
+    if(!isMobile){
+      expect(series.every(f=>f.rail===open.rail&&f.layoutHeight===open.layoutHeight)).toBe(true);
+      for(const f of series){
+        expect(Math.abs(open.rim-f.rim-2*(open.motion-f.motion))).toBeLessThan(.3);
+        expect(Math.abs(open.center-f.center-(open.rim-f.rim))).toBeLessThan(.3);
+      }
+    }
   }
 });
 
