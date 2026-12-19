@@ -54,11 +54,7 @@ test("compaction keeps search and theme controls and desktop rails stay put", as
   await page.goto("/analityka");
   const rail=page.locator(".workspace-left-rail");
   const bar=page.locator(isMobile ? ".mobile-topbar" : ".topbar");
-  const paintHeight=()=>bar.evaluate((e,mobile)=>{
-    if(mobile)return e.getBoundingClientRect().height;
-    const paint=getComputedStyle(e,"::before");
-    return parseFloat(paint.height)*new DOMMatrixReadOnly(paint.transform).d;
-  },isMobile);
+  const paintHeight=()=>bar.evaluate(e=>e.getBoundingClientRect().height);
   const before=await paintHeight();
   const sticky=isMobile?null:await rail.boundingBox();
   const viewport=page.locator(".workspace-scroll");
@@ -115,7 +111,7 @@ test("the square Ring row and lower fan are independent",async({page,isMobile})=
   await expect(fan).toHaveCount(0);
 });
 
-test("the header eases both directions without resizing desktop scroll chrome",async({page,isMobile})=>{
+test("the header eases both directions and keeps desktop scroll geometry fixed",async({page,isMobile})=>{
   await page.emulateMedia({reducedMotion:"no-preference"});
   await page.goto("/analityka");
   const frames=await page.evaluate(async phone=>{
@@ -124,13 +120,14 @@ test("the header eases both directions without resizing desktop scroll chrome",a
     const viewport=document.querySelector<HTMLElement>(".workspace-scroll")!;
     const control=bar.querySelector<HTMLElement>(phone?".mobile-theme":".top-actions button")!;
     const rail=document.querySelector<HTMLElement>(".workspace-left-rail")!;
+    const rim=document.querySelector<HTMLElement>(".workspace-frame-lip")!;
     control.focus({preventScroll:true});
     const snapshot=()=>{
-      const style=getComputedStyle(bar,"::before"), bounds=bar.getBoundingClientRect();
       return {
-        box:bounds.height,
-        paint:phone?panel.getBoundingClientRect().top:parseFloat(style.height)*new DOMMatrixReadOnly(style.transform).d,
+        box:bar.getBoundingClientRect().height,
+        motion:phone?panel.getBoundingClientRect().top:control.getBoundingClientRect().y,
         rail:rail.getBoundingClientRect().y,
+        rim:rim.getBoundingClientRect().y,
         focus:document.activeElement===control && getComputedStyle(control).visibility==="visible",
         scroll:phone?window.scrollY:viewport.scrollTop,
       };
@@ -147,14 +144,15 @@ test("the header eases both directions without resizing desktop scroll chrome",a
     return [await series(15),await series(0)] as const;
   },isMobile);
   const [down,up]=frames, open=down[0], close=down.at(-1)!;
-  const travel=open.paint-close.paint;
-  expect(travel).toBeCloseTo(isMobile?22:16,0);
-  expect(up.at(-1)!.paint).toBeCloseTo(open.paint,0);
+  expect(open.motion-close.motion).toBeCloseTo(isMobile?22:8,0);
+  expect(open.box-close.box).toBe(isMobile?22:16);
+  expect(up.at(-1)!.motion).toBeCloseTo(open.motion,0);
+  expect(up.at(-1)!.box).toBe(open.box);
   for(const series of frames){
-    const intermediate=series.filter(f=>f.paint>close.paint+.2&&f.paint<open.paint-.2);
+    const intermediate=series.filter(f=>f.motion>close.motion+.2&&f.motion<open.motion-.2);
     expect(intermediate.length).toBeGreaterThan(2);
     expect(series.every(f=>f.focus&&f.scroll===0)).toBe(true);
-    if(!isMobile)expect(series.every(f=>f.box===open.box&&f.rail===open.rail)).toBe(true);
+    if(!isMobile)expect(series.every(f=>f.rail===open.rail&&f.rim===open.rim)).toBe(true);
   }
 });
 
@@ -263,5 +261,48 @@ test("the upper toolbar is transparent, not the controls, dock or full-screen se
     }else{
       expect(await rail.boundingBox()).toEqual(start);
     }
+  }
+});
+
+test("ordinary surfaces have no strokes; editorial skins, controls and focus remain",async({page,isMobile})=>{
+  await page.goto("/");
+  const bar=page.locator(isMobile?".mobile-topbar":".topbar");
+  const themeToggle=bar.getByRole("button",{name:"Przełącz motyw"});
+  const shell=page.locator(".shell");
+  const clear="rgba(0, 0, 0, 0)";
+  for(const theme of ["dark","light"]){
+    if(await shell.getAttribute("data-theme")!==theme)await themeToggle.click();
+    await expect(shell).toHaveAttribute("data-theme",theme);
+    for(const selector of [".workspace-panel",".dashboard-account-tile",".graph",...(isMobile?[]:[".workspace-left-rail",".workspace-context .card"])]){
+      const surface=page.locator(selector).first();
+      await expect(surface).toBeAttached();
+      const visibleStrokes=await surface.evaluate((el,noColor)=>{
+        const s=getComputedStyle(el);
+        return ["top","right","bottom","left"].filter(edge=>
+          parseFloat(s.getPropertyValue("border-"+edge+"-width"))>0 &&
+          s.getPropertyValue("border-"+edge+"-color")!==noColor);
+      },clear);
+      expect(visibleStrokes,selector).toEqual([]);
+    }
+    for(const selector of [".pulse-card",".workflow-card",
+      '[data-rail="ring"] .insight','[data-rail="discover"] .insight','[data-rail="news"] .insight']){
+      const card=page.locator(selector).first();
+      await expect(card).toBeAttached();
+      const [width,color,shadow]=await card.evaluate(el=>{
+        const s=getComputedStyle(el);
+        return [s.borderTopWidth,s.borderTopColor,s.boxShadow];
+      });
+      expect(width,selector).toBe("1px");
+      expect(color,selector).not.toBe(clear);
+      expect(shadow,selector).not.toBe("none");
+    }
+    const navStroke=await themeToggle.evaluate(el=>getComputedStyle(el).borderTopColor);
+    expect(navStroke).not.toBe(clear);
+    const track=page.locator('[data-rail="ring"] .insights-track');
+    await page.keyboard.press("Tab");
+    await track.evaluate(el=>el.focus({preventScroll:true}));
+    await expect(track).toBeFocused();
+    expect(await track.evaluate(el=>getComputedStyle(el).outlineStyle)).toBe("solid");
+    await track.evaluate(el=>el.blur());
   }
 });

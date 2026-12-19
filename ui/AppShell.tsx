@@ -63,6 +63,7 @@ export function AppShell(props:AppShellProps) {
         inlineClass="layout workspace-panel"
         ref={props.panelRef}
         body="custom">
+        <div class="workspace-frame-lip" aria-hidden="true"><span/></div>
         {props.left}
         <div class="workspace-scroll" tabindex={props.phone?0:undefined} role={props.phone?"region":undefined} aria-label={props.phone?"Obszar roboczy Trading Lab":undefined} ref={props.scrollRef} onScroll={props.onScroll}>
           <div class="workspace-grid" data-context={props.hasContext||undefined}>

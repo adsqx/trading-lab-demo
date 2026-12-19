@@ -21,6 +21,7 @@
   position:relative;display:flex;flex:1 1 0;min-height:0;min-width:0;
   width:100%;margin:0 auto;
 }
+.workspace-frame-lip {display:none;}
 .shell .layout.workspace-panel {
   background:var(--workspace-surface);margin:0;width:100%;max-width:none;min-height:0;
   overflow:clip;box-shadow:none;
@@ -63,6 +64,8 @@
     --workspace-panel-edge:1px;
     height:auto;overflow:visible;
   }
+  /* Share the stationary page canvas with the lip's corner/top cut-outs. */
+  .shell[data-theme][data-ui-layout][data-route] {background-attachment:fixed;}
   .shell[data-layout-surface="edge-to-edge"] {--workspace-panel-edge:0px;}
   .shell[data-left-rail=icons] {--workspace-left:76px;}
   .shell[data-theme][data-ui-layout] > .topbar {height:var(--workspace-topbar-height);flex:none;}
@@ -80,6 +83,31 @@
     grid-template-rows:auto;align-items:stretch;gap:0;
     padding:0;border:var(--workspace-panel-edge) solid var(--workspace-line);border-bottom:0;
     border-radius:var(--workspace-corner) var(--workspace-corner) 0 0;
+  }
+  /* Only the rounded rim is sticky; the panel and its content stay in
+     document flow. The cut-outs use the page canvas, not a navbar surface. */
+  .shell .workspace-frame-lip {
+    display:block;grid-area:1 / 1 / 2 / -1;align-self:start;
+    position:sticky;top:calc(var(--workspace-topbar-height) + var(--workspace-panel-edge));
+    block-size:0;z-index:25;pointer-events:none;
+  }
+  .workspace-frame-lip::before,.workspace-frame-lip > span {
+    content:"";position:absolute;inset-inline:calc(-1 * var(--workspace-panel-edge));
+  }
+  .workspace-frame-lip::before,.workspace-frame-lip > span {
+    background:var(--ground) no-repeat var(--background);background-attachment:fixed;
+  }
+  .workspace-frame-lip::before {
+    inset-block-end:calc(var(--workspace-panel-edge));
+    block-size:var(--workspace-topbar-height);pointer-events:auto;
+  }
+  .workspace-frame-lip > span {
+    --lip-circle:calc(var(--workspace-corner) - .5px);
+    inset-block-start:calc(-1 * var(--workspace-panel-edge));
+    block-size:var(--workspace-corner);
+    mask:
+      radial-gradient(circle at bottom right,transparent var(--lip-circle),black calc(var(--lip-circle) + 1px)) left bottom / var(--workspace-corner) var(--workspace-corner) no-repeat,
+      radial-gradient(circle at bottom left,transparent var(--lip-circle),black calc(var(--lip-circle) + 1px)) right bottom / var(--workspace-corner) var(--workspace-corner) no-repeat;
   }
   /* Grid paints the full rail; the actual navigation is viewport-sized. */
   .shell .workspace-panel::before {
