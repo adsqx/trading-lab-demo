@@ -54,7 +54,12 @@ test("compaction keeps search and theme controls and desktop rails stay put", as
   await page.goto("/analityka");
   const rail=page.locator(".workspace-left-rail");
   const bar=page.locator(isMobile ? ".mobile-topbar" : ".topbar");
-  const before=(await bar.boundingBox())!;
+  const paintHeight=()=>bar.evaluate((e,mobile)=>{
+    if(mobile)return e.getBoundingClientRect().height;
+    const paint=getComputedStyle(e,"::before");
+    return parseFloat(paint.height)*new DOMMatrixReadOnly(paint.transform).d;
+  },isMobile);
+  const before=await paintHeight();
   const sticky=isMobile?null:await rail.boundingBox();
   const viewport=page.locator(".workspace-scroll");
   if (isMobile) {
@@ -66,7 +71,7 @@ test("compaction keeps search and theme controls and desktop rails stay put", as
     expect(await viewport.evaluate(el=>el.scrollTop)).toBe(0);
   }
   await expect(page.locator(".shell")).toHaveAttribute("data-header","compact");
-  expect((await bar.boundingBox())!.height).toBeLessThan(before.height);
+  await expect.poll(paintHeight).toBeLessThan(before-12);
   if (!isMobile) expect((await rail.boundingBox())?.y).toBe(sticky?.y);
   const search=bar.getByLabel("Wyszukaj instrument");
   await expect(search).toBeVisible();
@@ -106,4 +111,47 @@ test("the square Ring row and lower fan are independent",async({page,isMobile})=
   await current.getByRole("link",{name:"Otwórz zlecenia"}).click();
   await expect(page).toHaveURL(/\/zlecenia$/);
   await expect(fan).toHaveCount(0);
+});
+
+test("the header eases both directions without resizing desktop scroll chrome",async({page,isMobile})=>{
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.goto("/analityka");
+  const frames=await page.evaluate(async phone=>{
+    const bar=document.querySelector<HTMLElement>(phone?".mobile-topbar":".topbar")!;
+    const panel=document.querySelector<HTMLElement>(".workspace-panel")!;
+    const viewport=document.querySelector<HTMLElement>(".workspace-scroll")!;
+    const control=bar.querySelector<HTMLElement>(phone?".mobile-theme":".top-actions button")!;
+    const rail=document.querySelector<HTMLElement>(".workspace-left-rail")!;
+    control.focus({preventScroll:true});
+    const snapshot=()=>{
+      const style=getComputedStyle(bar,"::before"), bounds=bar.getBoundingClientRect();
+      return {
+        box:bounds.height,
+        paint:phone?panel.getBoundingClientRect().top:parseFloat(style.height)*new DOMMatrixReadOnly(style.transform).d,
+        rail:rail.getBoundingClientRect().y,
+        focus:document.activeElement===control && getComputedStyle(control).visibility==="visible",
+        scroll:phone?window.scrollY:viewport.scrollTop,
+      };
+    };
+    const series=async(top:number)=>{
+      const result=[snapshot()];
+      if(phone)viewport.scrollTo(0,top);else window.scrollTo(0,top);
+      for(let i=0;i<20;i++){
+        await new Promise(resolve=>requestAnimationFrame(resolve));
+        result.push(snapshot());
+      }
+      return result;
+    };
+    return [await series(15),await series(0)] as const;
+  },isMobile);
+  const [down,up]=frames, open=down[0], close=down.at(-1)!;
+  const travel=open.paint-close.paint;
+  expect(travel).toBeCloseTo(isMobile?22:16,0);
+  expect(up.at(-1)!.paint).toBeCloseTo(open.paint,0);
+  for(const series of frames){
+    const intermediate=series.filter(f=>f.paint>close.paint+.2&&f.paint<open.paint-.2);
+    expect(intermediate.length).toBeGreaterThan(2);
+    expect(series.every(f=>f.focus&&f.scroll===0)).toBe(true);
+    if(!isMobile)expect(series.every(f=>f.box===open.box&&f.rail===open.rail)).toBe(true);
+  }
 });

@@ -126,15 +126,30 @@
 .workspace-dialog .paper-confirm,.workspace-dialog .demo-ticket { margin:0; }
 
 @media (min-width:621px) {
-  /* Keep the same 72px document footprint and sticky offsets, even as the bar itself shrinks. */
-  .shell[data-theme][data-ui-layout][data-header=compact] > .topbar {
-    height:56px; margin-block-end:calc(var(--workspace-topbar-height) - 56px);
+  /* Do not resize the sticky box or move the rails. Only the painted bar
+     and its controls move; the document retains its original 72px footprint. */
+  .shell[data-theme][data-ui-layout] > .topbar {
+    isolation:isolate; background:none; pointer-events:none;
   }
-  .shell[data-header=compact] > .topbar :is(.lab-mark,.avatar) { width:26px;height:26px; }
+  .shell[data-theme][data-ui-layout] > .topbar::before {
+    content:""; position:absolute; inset:0; z-index:-1;
+    background:var(--rail); transform-origin:top;
+    transform:scaleY(1); transition:transform 180ms ease-out;
+  }
+  .shell[data-theme][data-ui-layout] > .topbar > * {
+    pointer-events:auto; transform:translate3d(0,0,0); transition:transform 180ms ease-out;
+  }
+  .shell[data-theme][data-ui-layout][data-header=compact] > .topbar::before { transform:scaleY(.77777778); }
+  .shell[data-theme][data-ui-layout][data-header=compact] > .topbar > * { transform:translate3d(0,-8px,0); }
+  @media (prefers-reduced-motion:reduce) {
+    .shell[data-theme][data-ui-layout] > .topbar::before,
+    .shell[data-theme][data-ui-layout] > .topbar > * { transition:none; }
+  }
 }
 @media (max-width:620px) {
   .shell[data-theme][data-route] { --mobile-header-expanded:76px; --mobile-header-collapsed:54px; }
-  .shell > .mobile-topbar { transition:none; }
+  .shell > .mobile-topbar { transition:none; pointer-events:none; }
+  .shell > .mobile-topbar > button { pointer-events:auto; }
   .shell[data-header=compact] > .mobile-topbar > button {
     visibility:visible; opacity:1; pointer-events:auto;
   }

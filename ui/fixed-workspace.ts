@@ -11,7 +11,7 @@ export function fixedWorkspaceLink(path: string) {
 }
 
 export function headerCompactAt(top: number, compact: boolean) {
-  return compact ? top > 3 : top >= 24;
+  return compact ? top > 2 : top >= 12;
 }
 
 /** Desktop's scroll container is the document; do not animate or move the rails. */

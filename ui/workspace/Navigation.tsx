@@ -102,7 +102,7 @@ export function MobileNavigation(props: NavigationProps) {
     </nav>
   );
 }
-export function WorkspaceHeader(props: NavigationProps) {
+export function WorkspaceHeader(props: NavigationProps & { mobileHeaderRef?:(element:HTMLElement)=>void }) {
   const { model, router } = props;
   const { s } = model;
   const { href, open, navigate } = router;
@@ -131,6 +131,7 @@ export function WorkspaceHeader(props: NavigationProps) {
         </div>
       </header>
       <MobileTopBar
+        ref={props.mobileHeaderRef}
         theme={s.theme()}
         onTheme={model.toggleTheme}
         onSearch={() => showSearch()}
