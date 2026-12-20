@@ -23,10 +23,10 @@ export function contextKindFor(model: WorkspaceModel) {
     (model.s.dataSource() !== "spot" || model.spotSupported()) ? "market" : "none";
 }
 
-export function ContextOutlet(props: { model: WorkspaceModel; analytics: AnalyticsWorkspace }) {
+export function ContextOutlet(props: { model: WorkspaceModel; analytics: AnalyticsWorkspace; account: PaperWorkspaceAccount }) {
   const kind = () => contextKindFor(props.model);
   return <>
-    <Show when={kind() === "analytics"}><AnalyticsContext model={props.analytics} /></Show>
+    <Show when={kind() === "analytics"}><AnalyticsContext model={props.analytics} account={props.account} /></Show>
     <Show when={kind() === "market"}><MarketDepth model={props.model} /></Show>
   </>;
 }
@@ -89,6 +89,7 @@ export function PageOutlet(props: {
       <Show when={s.route.kind() === "analytics"}>
         <AnalyticsWidgets
           model={props.analytics}
+          account={props.account} ordersHref={href("/zlecenia")} openOrders={event=>open(event,"/zlecenia")}
           theme={s.theme()}
           instrumentHref={(symbol) => href(marketPath(symbol))}
           open={(event, symbol) => open(event, marketPath(symbol))}

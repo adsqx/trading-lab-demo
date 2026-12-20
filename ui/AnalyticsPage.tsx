@@ -3,6 +3,9 @@ import { ActionLink, Button, SearchField, Select, Toggle } from "./controls";
 import { For, Index, Show, createEffect, on, onCleanup, onMount } from "solid-js";
 import { createSolidStore } from "@adsq/solid-signal-store";
 import { createReplay, type AnalyticsData, type AnalyticsDays, type AnalyticsPoint } from "./analytics-source";
+import { AnalyticsTabs, type AnalyticsView } from "./analytics-view";
+import { PaperAnalytics, PaperAnalyticsContext } from "./paper/analytics";
+import type { PaperWorkspaceAccount } from "./paper/workspace-account";
 import { SummaryWidget } from "./SummaryWidget";
 import "./analytics-page.css";
 
@@ -68,10 +71,10 @@ export function createAnalyticsWorkspace(active: () => boolean, options: readonl
  const replay = createReplay();
  const state = createSolidStore<{
    data: AnalyticsData; period: AnalyticsDays; symbol: string;
-   queryText: string; rank: Rank; paused: boolean;
+   queryText: string; rank: Rank; paused: boolean; tab: AnalyticsView;
  }>({
    data: replay.read("BTCUSDT", 1), period: 1, symbol: "BTCUSDT",
-   queryText: "", rank: "gainers", paused: false,
+   queryText: "", rank: "gainers", paused: false, tab: "market",
  }, "trading-analytics");
  const s = state.store;
  const draft = s.$draft;
@@ -83,7 +86,7 @@ export function createAnalyticsWorkspace(active: () => boolean, options: readonl
    replay.advance();
    refresh();
  }
- createEffect(on(active, enabled => {
+ createEffect(on(() => active() && s.tab() === "market", enabled => {
    if (!enabled) return;
    const timer = window.setInterval(() => {
      if (!document.hidden && !s.paused()) advance();
@@ -104,9 +107,9 @@ export function createAnalyticsWorkspace(active: () => boolean, options: readonl
  return {s,draft,refresh,advance,replay,options,market,selected,history,revision,rows,setPeriod,setSymbol,pnlTone};
 }
 export type AnalyticsWorkspace = ReturnType<typeof createAnalyticsWorkspace>;
-export function AnalyticsWidgets(props:{model:AnalyticsWorkspace;theme:string;instrumentHref:(symbol:string)=>string;open:(e:MouseEvent,symbol:string)=>void}) {
+function MarketReplayWidgets(props:{model:AnalyticsWorkspace;theme:string;instrumentHref:(symbol:string)=>string;open:(e:MouseEvent,symbol:string)=>void}) {
  const {s,draft,refresh,advance,replay,options,market,selected,history,revision,rows,setPeriod,setSymbol,pnlTone}=props.model;
- return <div class="analytics-page" data-time={s.data().updatedAt}>
+ return <>
   <div class="analytics-controls">
    <div class="analytics-actions">
     <label>Instrument <Select value={s.symbol()} onChange={e=>setSymbol(e.currentTarget.value)}><For each={options}>{symbol=><option value={symbol}>{symbol}</option>}</For></Select></label>
@@ -158,10 +161,10 @@ export function AnalyticsWidgets(props:{model:AnalyticsWorkspace;theme:string;in
     </tbody></table></div>
     <p class="analytics-note">Wybór pary zatrzymuje symulację, żeby zachować kolejność rankingu.</p>
    </article>
- </div>;
+ </>;
 }
 
-export function AnalyticsContext(props: { model: AnalyticsWorkspace }) {
+function MarketReplayContext(props: { model: AnalyticsWorkspace }) {
  const {s,selected,market,pnlTone}=props.model;
  return <SummaryWidget class="analytics-context" title="Sesja 24 h" subtitle={s.symbol()} fields={[
   {label:"Maksimum",value:num(selected()?.high,priceFormat)},
@@ -169,4 +172,20 @@ export function AnalyticsContext(props: { model: AnalyticsWorkspace }) {
   {label:"Zmiana 1 h",value:pct(s.data().momentum),tone:pnlTone(s.data().momentum)},
   {label:"Próba notowań",value:market().length ? num(market().length)+" par" : "—"},
  ]} note={(selected()?"Znacznik notowania: "+clock.format(selected()!.time)+".":"Oczekuję na notowanie wybranej pary.")+" Źródło: dane syntetyczne."}/>;
+}
+
+
+export function AnalyticsWidgets(props: {model:AnalyticsWorkspace;theme:string;instrumentHref:(symbol:string)=>string;
+ open:(e:MouseEvent,symbol:string)=>void;account:PaperWorkspaceAccount;ordersHref:string;openOrders:(e:MouseEvent)=>void}) {
+ return <div class="analytics-page" data-time={props.model.s.data().updatedAt}>
+  <AnalyticsTabs view={props.model.s.tab()} select={view=>{props.model.draft.tab=view;}}
+    market={<MarketReplayWidgets {...props}/>}
+    account={<PaperAnalytics account={props.account} ordersHref={props.ordersHref} openOrders={props.openOrders}/>}/>
+ </div>;
+}
+
+export function AnalyticsContext(props: {model:AnalyticsWorkspace;account:PaperWorkspaceAccount}) {
+ return <Show when={props.model.s.tab()==="market"} fallback={<PaperAnalyticsContext account={props.account}/>}>
+  <MarketReplayContext model={props.model}/>
+ </Show>;
 }

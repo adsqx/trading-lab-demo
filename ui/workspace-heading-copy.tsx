@@ -42,7 +42,7 @@ export function workspaceHeadingFor(model: WorkspaceModel, router: WorkspaceRout
     case "analytics":
       return {
         id:"analytics-title", title:"Analityka",
-        description:"Zmiany cen i zakresy w symulowanej sesji.",
+        description:"Przeanalizuj symulowany rynek lub historię swojego portfela testowego.",
       };
     case "chat":
       return {
