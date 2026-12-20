@@ -17,7 +17,8 @@ test("keeps the existing market cards and adds native snap shortcuts", async({pa
   await expect(originalPager.nth(1)).toHaveAttribute("aria-pressed","true");
   await originalPager.first().click();
   await expect(originalPager.first()).toHaveAttribute("aria-pressed","true");
-  expect(await page.locator('.dashboard-insights[data-rail="ring"]').evaluate(e=>e.previousElementSibling?.classList.contains("market-pulse"))).toBe(true);
+  expect(await page.locator(".dashboard-account").evaluate(e=>e.previousElementSibling?.classList.contains("market-pulse"))).toBe(true);
+  expect(await page.locator('.dashboard-insights[data-rail="ring"]').evaluate(e=>e.previousElementSibling?.classList.contains("dashboard-account"))).toBe(true);
   const track=page.getByRole("list",{name:"Skróty i dane rynkowe"});
   await expect(track.locator("li")).toHaveCount(4);
   expect(await track.evaluate(e=>getComputedStyle(e).scrollSnapType)).toBe("x mandatory");
@@ -50,15 +51,11 @@ test("keeps the existing market cards and adds native snap shortcuts", async({pa
   expect(errors).toEqual([]);
 });
 
-test("compaction keeps search and theme controls and desktop rails stay put", async({page,isMobile})=>{
+test("compaction keeps controls and moves the whole workspace once", async({page,isMobile})=>{
   await page.goto("/analityka");
   const rail=page.locator(".workspace-left-rail");
   const bar=page.locator(isMobile ? ".mobile-topbar" : ".topbar");
-  const paintHeight=()=>bar.evaluate((e,mobile)=>{
-    if(mobile)return e.getBoundingClientRect().height;
-    const paint=getComputedStyle(e,"::before");
-    return parseFloat(paint.height)*new DOMMatrixReadOnly(paint.transform).d;
-  },isMobile);
+  const paintHeight=()=>bar.evaluate(e=>e.getBoundingClientRect().height);
   const before=await paintHeight();
   const sticky=isMobile?null:await rail.boundingBox();
   const viewport=page.locator(".workspace-scroll");
@@ -72,7 +69,7 @@ test("compaction keeps search and theme controls and desktop rails stay put", as
   }
   await expect(page.locator(".shell")).toHaveAttribute("data-header","compact");
   await expect.poll(paintHeight).toBeLessThan(before-12);
-  if (!isMobile) expect((await rail.boundingBox())?.y).toBe(sticky?.y);
+  if (!isMobile) expect((await rail.boundingBox())?.y).toBeCloseTo(sticky!.y-16,0);
   const search=bar.getByRole(isMobile?"button":"combobox",{name:"Wyszukaj instrument"});
   await expect(search).toBeVisible();
   await bar.getByRole("button",{name:"Przełącz motyw"}).click();
@@ -115,7 +112,7 @@ test("the square Ring row and lower fan are independent",async({page,isMobile})=
   await expect(fan).toHaveCount(0);
 });
 
-test("the header eases both directions without resizing desktop scroll chrome",async({page,isMobile})=>{
+test("the header eases both directions and keeps desktop scroll geometry fixed",async({page,isMobile})=>{
   await page.emulateMedia({reducedMotion:"no-preference"});
   await page.goto("/analityka");
   const frames=await page.evaluate(async phone=>{
@@ -123,14 +120,18 @@ test("the header eases both directions without resizing desktop scroll chrome",a
     const panel=document.querySelector<HTMLElement>(".workspace-panel")!;
     const viewport=document.querySelector<HTMLElement>(".workspace-scroll")!;
     const control=bar.querySelector<HTMLElement>(phone?".mobile-theme":".top-actions button")!;
-    const rail=document.querySelector<HTMLElement>(".workspace-left-rail")!;
+    const rails=[".workspace-left-rail",".workspace-context"].map(s=>document.querySelector<HTMLElement>(s)!);
+    const rim=document.querySelector<HTMLElement>(".workspace-frame-lip")!;
     control.focus({preventScroll:true});
     const snapshot=()=>{
-      const style=getComputedStyle(bar,"::before"), bounds=bar.getBoundingClientRect();
       return {
-        box:bounds.height,
-        paint:phone?panel.getBoundingClientRect().top:parseFloat(style.height)*new DOMMatrixReadOnly(style.transform).d,
-        rail:rail.getBoundingClientRect().y,
+        box:bar.getBoundingClientRect().height,
+        motion:phone?panel.getBoundingClientRect().top:control.getBoundingClientRect().y,
+        rails:rails.map(e=>e.getBoundingClientRect().y),
+        panelShift:new DOMMatrixReadOnly(getComputedStyle(panel).transform==="none"?"":getComputedStyle(panel).transform).m42,
+        rim:rim.querySelector("span")!.getBoundingClientRect().bottom,
+        center:panel.querySelector(".workspace-main")!.getBoundingClientRect().top+(phone?0:window.scrollY),
+        layoutHeight:panel.offsetHeight,
         focus:document.activeElement===control && getComputedStyle(control).visibility==="visible",
         scroll:phone?window.scrollY:viewport.scrollTop,
       };
@@ -147,14 +148,26 @@ test("the header eases both directions without resizing desktop scroll chrome",a
     return [await series(15),await series(0)] as const;
   },isMobile);
   const [down,up]=frames, open=down[0], close=down.at(-1)!;
-  const travel=open.paint-close.paint;
-  expect(travel).toBeCloseTo(isMobile?22:16,0);
-  expect(up.at(-1)!.paint).toBeCloseTo(open.paint,0);
+  expect(open.motion-close.motion).toBeCloseTo(isMobile?22:8,0);
+  expect(open.box-close.box).toBe(isMobile?22:16);
+  expect(up.at(-1)!.motion).toBeCloseTo(open.motion,0);
+  expect(up.at(-1)!.box).toBe(open.box);
   for(const series of frames){
-    const intermediate=series.filter(f=>f.paint>close.paint+.2&&f.paint<open.paint-.2);
-    expect(intermediate.length).toBeGreaterThan(2);
+    const intermediate=series.filter(f=>f.motion>close.motion+.2&&f.motion<open.motion-.2);
+    // Sample a real intermediate frame in each direction without relying on the test runner's frame rate.
+    expect(intermediate.length).toBeGreaterThan(0);
     expect(series.every(f=>f.focus&&f.scroll===0)).toBe(true);
-    if(!isMobile)expect(series.every(f=>f.box===open.box&&f.rail===open.rail)).toBe(true);
+    if(!isMobile){
+      expect(series.every(f=>f.layoutHeight===open.layoutHeight)).toBe(true);
+      for(const f of series){
+        expect(Math.abs(open.rim-f.rim-2*(open.motion-f.motion))).toBeLessThan(.3);
+        expect(Math.abs(f.rim-open.rim-f.panelShift)).toBeLessThan(.3);
+        expect(Math.abs(f.center-open.center-f.panelShift)).toBeLessThan(.3);
+        for (const [i,y] of f.rails.entries()) {
+          expect(Math.abs(y-open.rails[i]-f.panelShift)).toBeLessThan(.3);
+        }
+      }
+    }
   }
 });
 
@@ -216,4 +229,152 @@ test("every carousel paints the real Bitcoin pagination geometry and neutral the
       }
     }
   }
+});
+
+test("the upper toolbar is transparent, not the controls, dock or full-screen search",async({page,isMobile})=>{
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.goto("/");
+  const shell=page.locator(".shell");
+  const bar=page.locator(isMobile?".mobile-topbar":".topbar");
+  const read=()=>bar.evaluate(el=>{
+    const backgrounds=[undefined,"::before","::after"].map(pseudo=>{
+      const s=getComputedStyle(el,pseudo);
+      return [s.backgroundColor,s.backgroundImage,s.boxShadow,s.backdropFilter];
+    });
+    const ctrl=el.querySelector<HTMLElement>('[aria-label="Przełącz motyw"]')!;
+    return {backgrounds,control:getComputedStyle(ctrl).backgroundColor};
+  });
+  const clear=async()=>{
+    const paint=await read();
+    expect(paint.backgrounds).toEqual(Array(3).fill(["rgba(0, 0, 0, 0)","none","none","none"]));
+    expect(paint.control).not.toBe("rgba(0, 0, 0, 0)");
+  };
+  const top=(value:number)=>isMobile?page.locator(".workspace-scroll").evaluate((el,n)=>el.scrollTo(0,n),value):
+    page.evaluate(n=>window.scrollTo(0,n),value);
+  for(const theme of ["dark","light"]){
+    if(await shell.getAttribute("data-theme")!==theme)
+      await bar.getByRole("button",{name:"Przełącz motyw"}).click();
+    await top(0);
+    await expect(shell).toHaveAttribute("data-header","expanded");
+    await clear();
+    const rail=page.locator(".workspace-left-rail");
+    const shift=()=>page.locator(".workspace-panel").evaluate(e=>new DOMMatrixReadOnly(getComputedStyle(e).transform).m42);
+    if (!isMobile) await expect.poll(shift).toBe(0);
+    const start=isMobile?null:await rail.boundingBox();
+    await top(180);
+    await expect(shell).toHaveAttribute("data-header","compact");
+    await clear();
+    if(isMobile){
+      const dock=page.locator(".phone-nav");
+      const [before,control]=await Promise.all([dock.boundingBox(),dock.evaluate(e=>getComputedStyle(e).backgroundColor)]);
+      expect(control).not.toBe("rgba(0, 0, 0, 0)");
+      await bar.getByRole("button",{name:"Wyszukaj instrument"}).tap();
+      const dialog=page.getByRole("dialog",{name:"Wyszukiwanie instrumentów"});
+      await expect(dialog.getByRole("combobox")).toBeFocused();
+      expect(await dialog.evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
+      await page.keyboard.press("Escape");
+      expect(await dock.boundingBox()).toEqual(before);
+      await clear();
+    }else{
+      await expect.poll(shift).toBe(-16);
+      expect(await rail.boundingBox()).toEqual({...start!,y:start!.y-16});
+    }
+  }
+});
+
+test("ordinary surfaces have no strokes; editorial skins, controls and focus remain",async({page,isMobile})=>{
+  await page.goto("/");
+  const bar=page.locator(isMobile?".mobile-topbar":".topbar");
+  const themeToggle=bar.getByRole("button",{name:"Przełącz motyw"});
+  const shell=page.locator(".shell");
+  const clear="rgba(0, 0, 0, 0)";
+  for(const theme of ["dark","light"]){
+    if(await shell.getAttribute("data-theme")!==theme)await themeToggle.click();
+    await expect(shell).toHaveAttribute("data-theme",theme);
+    for(const selector of [".workspace-panel",".dashboard-account-tile",".graph",...(isMobile?[]:[".workspace-left-rail",".workspace-context .card"])]){
+      const surface=page.locator(selector).first();
+      await expect(surface).toBeAttached();
+      const visibleStrokes=await surface.evaluate((el,noColor)=>{
+        const s=getComputedStyle(el);
+        return ["top","right","bottom","left"].filter(edge=>
+          parseFloat(s.getPropertyValue("border-"+edge+"-width"))>0 &&
+          s.getPropertyValue("border-"+edge+"-color")!==noColor);
+      },clear);
+      expect(visibleStrokes,selector).toEqual([]);
+    }
+    const pulse=page.locator(".pulse-card").first();
+    await expect(pulse).toHaveCSS("border-top-width","0px");
+    for(const selector of [".workflow-card",
+      '[data-rail="ring"] .insight','[data-rail="discover"] .insight','[data-rail="news"] .insight']){
+      const card=page.locator(selector).first();
+      await expect(card).toBeAttached();
+      const [width,color,shadow]=await card.evaluate(el=>{
+        const s=getComputedStyle(el);
+        return [s.borderTopWidth,s.borderTopColor,s.boxShadow];
+      });
+      expect(width,selector).toBe("1px");
+      expect(color,selector).not.toBe(clear);
+      expect(shadow,selector).not.toBe("none");
+    }
+    const navStroke=await themeToggle.evaluate(el=>getComputedStyle(el).borderTopColor);
+    expect(navStroke).not.toBe(clear);
+    const track=page.locator('[data-rail="ring"] .insights-track');
+    await page.keyboard.press("Tab");
+    await track.evaluate(el=>el.focus({preventScroll:true}));
+    await expect(track).toBeFocused();
+    expect(await track.evaluate(el=>getComputedStyle(el).outlineStyle)).toBe("solid");
+    await track.evaluate(el=>el.blur());
+  }
+});
+
+test("uses portfolio typography and a native slide rail without replacing simulated quotes",async({page,isMobile,context})=>{
+  const errors:string[]=[];
+  page.on("pageerror",error=>errors.push(error.message));
+  // Simulation works with zero outbound data and without a trade server.
+  await page.route(/https?:\/\//,route=>new URL(route.request().url()).hostname==="127.0.0.1" &&
+    route.request().method()==="GET" ? route.continue() : route.abort());
+  if(isMobile)await page.setViewportSize({width:320,height:780});
+  await page.goto("/");
+  const heading=page.locator(".workspace-heading h1");
+  const lead=page.locator(".workspace-heading-copy");
+  await expect(heading).toHaveText("Przegląd rynku");
+  await expect(heading).toHaveCSS("font-weight","550");
+  const leading=await lead.evaluate(el=>{const style=getComputedStyle(el);return parseFloat(style.lineHeight)/parseFloat(style.fontSize);});
+  expect(leading).toBeCloseTo(1.55,2);
+  const type=await heading.evaluate(el=>({font:getComputedStyle(el).fontFamily,size:parseFloat(getComputedStyle(el).fontSize)}));
+  expect(type.font).toContain("Inter Variable");
+  expect(type.size).toBeGreaterThanOrEqual(42);
+  expect(type.size).toBeLessThanOrEqual(92);
+  const pulse=page.locator(".market-pulse");
+  await expect(pulse).toContainText("Symulacja · dane syntetyczne");
+  const track=pulse.locator("#pulse-track");
+  await expect(track).toHaveCSS("scroll-snap-type","x mandatory");
+  await expect(track.locator(".pulse-slide")).toHaveCount(8);
+  const dots=pulse.locator(".pulse-pages button");
+  const pressed=(i:number)=>expect(dots.nth(i)).toHaveAttribute("aria-pressed","true");
+  await dots.nth(1).click();
+  await pressed(1);
+  await track.evaluate(el=>el.focus({preventScroll:true}));
+  await page.keyboard.press("End");await pressed(7);
+  await page.keyboard.press("Home");await pressed(0);
+  await expect(pulse.getByRole("link",{name:/Zobacz wykres/}).first()).toHaveAttribute("href",/^\/rynki\/BTCUSDT/);
+  if(isMobile){
+    await track.scrollIntoViewIfNeeded();
+    const box=(await track.boundingBox())!;
+    const cdp=await context.newCDPSession(page);
+    const x=box.x+box.width*.85,y=box.y+Math.min(box.height/2,120);
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y}]});
+    for(let i=1;i<=9;i++){
+      await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:x-22*i,y}]});
+      await page.waitForTimeout(20);
+    }
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    await pressed(1);
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(()=>document.documentElement.clientWidth));
+  const nav=page.locator(isMobile?".phone-nav":".workspace-left-rail");
+  await nav.locator('a[href^="/analityka"]').first().click();
+  await expect(heading).toHaveText("Analityka");
+  await expect(heading).toHaveCSS("font-weight","550");
+  expect(errors).toEqual([]);
 });

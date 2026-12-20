@@ -1,0 +1,20 @@
+/* Keep box sizing, fills and elevation; remove decorative surface strokes.
+   Inputs, focus rings, selected controls and data separators stay independent. */
+@media (forced-colors:none) {
+  .shell[data-theme][data-ui-layout] {
+    --workspace-box-stroke:transparent;
+  }
+  /* Carousel art keeps its original borders, highlights and shadows. */
+  .shell[data-theme][data-ui-layout] .workspace-panel,
+  .shell[data-theme][data-ui-layout] .workspace-panel::before,
+  .shell[data-theme][data-ui-layout] :is(
+    .workspace-panel :is(.card,.metric,.demo-ticket,.tl-liquidations,.xp,.sidebar .markets-menu,.desk-chat-link,
+      .dashboard-account-tile,.analytics-card,.analytics-metric,
+      .analytics-tabs,.analytics-provenance strong,.tl-chat-panel,.tl-diagnostics,.tl-diagnostics-metric,
+      .market-mobile-card,.paper-ticket,.paper-ledger),
+    .workspace-panel .markets-full .markets-list > li > :is(a,.market-mobile-card),
+    .workspace-dialog,.workspace-notification,.workspace-notification-empty,.topbar .lookup-popover
+  ) {
+    border-color:var(--workspace-box-stroke);
+  }
+}

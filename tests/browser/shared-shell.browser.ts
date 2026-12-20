@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const selectors = [
   ".workspace-page-frame",".workspace-panel",".workspace-left-rail",
-  ".workspace-scroll",".workspace-heading","h1",".workspace-main",".workspace-context",
+  ".workspace-scroll",".workspace-heading","h1",".workspace-main",".workspace-context",".workspace-frame-lip",
 ];
 
 async function capture(page: Page) {
@@ -88,6 +88,67 @@ test("desktop short windows keep all left navigation actions reachable",async ({
       await rail.getByRole("button").click();
     }
   }
+});
+
+test("the rounded desktop rim remains visible through real native scrolling",async({page,isMobile})=>{
+  test.skip(isMobile,"phone scrolling remains covered by the dock and toolbar tests");
+  await page.setViewportSize({width:1440,height:840});
+  await page.goto("/");
+  const nav=page.locator(".topbar");
+  const read=()=>page.evaluate(()=>{
+    const panel=document.querySelector<HTMLElement>(".workspace-panel")!;
+    const lip=document.querySelector<HTMLElement>(".workspace-frame-lip")!;
+    const scroller=document.querySelector<HTMLElement>(".workspace-scroll")!;
+    const cap=getComputedStyle(lip,"::before"), frame=getComputedStyle(panel);
+    const box=(selector:string)=>{
+      const r=document.querySelector(selector)!.getBoundingClientRect();
+      return [r.x,r.y,r.width];
+    };
+    return {
+      top:window.scrollY, panelY:panel.getBoundingClientRect().top,
+      bodyScroll:document.scrollingElement?.scrollTop, inner:scroller.scrollTop, overflow:getComputedStyle(scroller).overflowY,
+      lip:box(".workspace-frame-lip"), left:box(".workspace-left-rail"), right:box(".workspace-context"),
+      title:box(".workspace-heading")[1], radius:frame.borderTopLeftRadius,
+      outline:frame.borderTopColor, strokes:[frame.borderTopWidth,frame.borderRightWidth,frame.boxShadow,frame.outlineStyle],
+      cutouts:getComputedStyle(lip.querySelector("span")!).maskImage, cap:cap.backgroundColor,
+      panelShift:new DOMMatrixReadOnly(frame.transform).m42,
+      layoutHeight:panel.offsetHeight,
+    };
+  });
+  const start=await read();
+  expect(start).toMatchObject({top:0,inner:0,radius:"0px",outline:"rgba(0, 0, 0, 0)",strokes:["0px","0px","none","none"],
+    cap:"rgba(0, 0, 0, 0)",overflow:"visible"});
+  expect(start.cutouts.match(/radial-gradient/g)).toHaveLength(2);
+  await page.mouse.move(650,430);
+  for(const dy of [16,49,220,590,-310,-1200]){
+    const before=(await read()).top;
+    await page.mouse.wheel(0,dy);
+    await expect.poll(async()=>Math.sign((await read()).top-before)).toBe(Math.sign(dy));
+    const after=await read();
+    expect(after.top).toBe(after.bodyScroll);
+    expect(after.inner).toBe(0);
+    for (const rail of ["lip","left","right"] as const) {
+      expect(after[rail][0]).toBe(start[rail][0]);
+      expect(after[rail][2]).toBe(start[rail][2]);
+      expect(Math.abs(after[rail][1]-start[rail][1]-after.panelShift)).toBeLessThan(.25);
+    }
+    expect(Math.abs(after.title-(start.title-after.top+after.panelShift))).toBeLessThan(.25);
+    expect(after.layoutHeight).toBe(start.layoutHeight);
+    expect(after.panelY).toBeCloseTo(start.panelY-after.top+after.panelShift,0);
+    expect(after.outline).toBe(start.outline);
+  }
+  await expect.poll(async()=>(await nav.boundingBox())!.height).toBe(72);
+  await page.mouse.wheel(0,290);
+  await expect.poll(async()=>(await nav.boundingBox())!.height).toBe(56);
+  const compact = await read();
+  expect(compact.panelShift).toBe(-16);
+  await page.mouse.wheel(0,200);
+  await expect.poll(async()=>(await read()).top).toBeGreaterThan(compact.top);
+  const deeper = await read();
+  for (const rail of ["lip","left","right"] as const) expect(deeper[rail]).toEqual(compact[rail]);
+  await nav.getByRole("combobox").evaluate(el=>el.focus({preventScroll:true}));
+  await expect(nav.getByRole("combobox")).toBeFocused();
+  expect((await read()).top).toBeGreaterThan(20);
 });
 
 test("mobile workspace scrolls directly behind the dock with no fixed blank strip",async({page,context,isMobile})=>{
