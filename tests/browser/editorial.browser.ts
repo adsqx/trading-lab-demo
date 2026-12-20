@@ -17,7 +17,8 @@ test("keeps the existing market cards and adds native snap shortcuts", async({pa
   await expect(originalPager.nth(1)).toHaveAttribute("aria-pressed","true");
   await originalPager.first().click();
   await expect(originalPager.first()).toHaveAttribute("aria-pressed","true");
-  expect(await page.locator('.dashboard-insights[data-rail="ring"]').evaluate(e=>e.previousElementSibling?.classList.contains("market-pulse"))).toBe(true);
+  expect(await page.locator(".dashboard-account").evaluate(e=>e.previousElementSibling?.classList.contains("market-pulse"))).toBe(true);
+  expect(await page.locator('.dashboard-insights[data-rail="ring"]').evaluate(e=>e.previousElementSibling?.classList.contains("dashboard-account"))).toBe(true);
   const track=page.getByRole("list",{name:"Skróty i dane rynkowe"});
   await expect(track.locator("li")).toHaveCount(4);
   expect(await track.evaluate(e=>getComputedStyle(e).scrollSnapType)).toBe("x mandatory");
@@ -301,7 +302,9 @@ test("ordinary surfaces have no strokes; editorial skins, controls and focus rem
       },clear);
       expect(visibleStrokes,selector).toEqual([]);
     }
-    for(const selector of [".pulse-card",".workflow-card",
+    const pulse=page.locator(".pulse-card").first();
+    await expect(pulse).toHaveCSS("border-top-width","0px");
+    for(const selector of [".workflow-card",
       '[data-rail="ring"] .insight','[data-rail="discover"] .insight','[data-rail="news"] .insight']){
       const card=page.locator(selector).first();
       await expect(card).toBeAttached();
@@ -322,4 +325,56 @@ test("ordinary surfaces have no strokes; editorial skins, controls and focus rem
     expect(await track.evaluate(el=>getComputedStyle(el).outlineStyle)).toBe("solid");
     await track.evaluate(el=>el.blur());
   }
+});
+
+test("uses portfolio typography and a native slide rail without replacing simulated quotes",async({page,isMobile,context})=>{
+  const errors:string[]=[];
+  page.on("pageerror",error=>errors.push(error.message));
+  // Simulation works with zero outbound data and without a trade server.
+  await page.route(/https?:\/\//,route=>new URL(route.request().url()).hostname==="127.0.0.1" &&
+    route.request().method()==="GET" ? route.continue() : route.abort());
+  if(isMobile)await page.setViewportSize({width:320,height:780});
+  await page.goto("/");
+  const heading=page.locator(".workspace-heading h1");
+  const lead=page.locator(".workspace-heading-copy");
+  await expect(heading).toHaveText("Przegląd rynku");
+  await expect(heading).toHaveCSS("font-weight","550");
+  const leading=await lead.evaluate(el=>{const style=getComputedStyle(el);return parseFloat(style.lineHeight)/parseFloat(style.fontSize);});
+  expect(leading).toBeCloseTo(1.55,2);
+  const type=await heading.evaluate(el=>({font:getComputedStyle(el).fontFamily,size:parseFloat(getComputedStyle(el).fontSize)}));
+  expect(type.font).toContain("Inter Variable");
+  expect(type.size).toBeGreaterThanOrEqual(42);
+  expect(type.size).toBeLessThanOrEqual(92);
+  const pulse=page.locator(".market-pulse");
+  await expect(pulse).toContainText("Symulacja · dane syntetyczne");
+  const track=pulse.locator("#pulse-track");
+  await expect(track).toHaveCSS("scroll-snap-type","x mandatory");
+  await expect(track.locator(".pulse-slide")).toHaveCount(8);
+  const dots=pulse.locator(".pulse-pages button");
+  const pressed=(i:number)=>expect(dots.nth(i)).toHaveAttribute("aria-pressed","true");
+  await dots.nth(1).click();
+  await pressed(1);
+  await track.evaluate(el=>el.focus({preventScroll:true}));
+  await page.keyboard.press("End");await pressed(7);
+  await page.keyboard.press("Home");await pressed(0);
+  await expect(pulse.getByRole("link",{name:/Zobacz wykres/}).first()).toHaveAttribute("href",/^\/rynki\/BTCUSDT/);
+  if(isMobile){
+    await track.scrollIntoViewIfNeeded();
+    const box=(await track.boundingBox())!;
+    const cdp=await context.newCDPSession(page);
+    const x=box.x+box.width*.85,y=box.y+Math.min(box.height/2,120);
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y}]});
+    for(let i=1;i<=9;i++){
+      await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:x-22*i,y}]});
+      await page.waitForTimeout(20);
+    }
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    await pressed(1);
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(await page.evaluate(()=>document.documentElement.clientWidth));
+  const nav=page.locator(isMobile?".phone-nav":".workspace-left-rail");
+  await nav.locator('a[href^="/analityka"]').first().click();
+  await expect(heading).toHaveText("Analityka");
+  await expect(heading).toHaveCSS("font-weight","550");
+  expect(errors).toEqual([]);
 });

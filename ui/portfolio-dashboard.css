@@ -1,0 +1,80 @@
+/* Portfolio typography and spacing belong to the content, never the outer
+   shell/scroll/transform or virtualized market row geometries. */
+.shell .workspace-grid {
+  --type-work: "Inter Variable",Inter,system-ui,sans-serif;
+  --space-section:clamp(1.5rem,3vw,2.7rem);
+  --space-caption:clamp(.65rem,1.3vw,1.1rem);
+}
+.shell[data-theme] .workspace-panel:not(.instrument-sheet) .workspace-heading {
+  font-family:var(--type-work);padding-block:clamp(1rem,2.4vw,2.15rem) var(--space-section);
+}
+.shell[data-theme] .workspace-panel:not(.instrument-sheet) .workspace-heading h1 {
+  font-family:var(--type-work);font-size:clamp(max(58px,3.625rem),6.6vw,max(92px,5.75rem));
+  line-height:1.04;font-weight:550;letter-spacing:-.061em;text-wrap:balance;
+  margin:.28em 0 .22em;overflow-wrap:break-word;
+}
+.shell .workspace-heading .eyebrow,.shell .portfolio-pulse :is(.pulse-index,.pulse-label) {
+  font:500 .75rem/1.35 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.085em;
+}
+.shell .workspace-heading .workspace-heading-copy:not(:empty) {
+  font:400 clamp(max(15px,.9375rem),1.35vw,max(19px,1.1875rem))/1.55 var(--type-work);letter-spacing:-.025em;max-inline-size:34rem;
+}
+.shell .workspace-main :is(.dashboard-account,.dashboard-insights,.portfolio-pulse,.workflow-fan) {margin-block:0 var(--space-section);}
+.shell .workspace-main .analytics-page {row-gap:clamp(1.15rem,2.1vw,2rem);}
+.shell .workspace-main .analytics-card header {padding-block-end:var(--space-caption);}
+.shell .workspace-main .markets-directory-panel > .markets-watchlist {margin-block-end:var(--space-caption);}
+.shell .workspace-main .analytics-card h2 {font-family:var(--type-work);font-weight:550;letter-spacing:-.03em;}
+.shell .workspace-main :is(.dashboard-account-heading,.insights-head,.pulse-heading,.market-directory-head) {font-family:var(--type-work);padding-block:0;margin-block:0 var(--space-caption);}
+.shell .workspace-main :is(.dashboard-account-heading,.insights-head,.pulse-heading) h2 {font-size:clamp(1.25rem,2.15vw,1.8rem);line-height:1.17;letter-spacing:-.045em;font-weight:560;}
+.shell .portfolio-pulse {min-width:0;width:100%;max-width:none;font-family:var(--type-work);--peek:clamp(2.3rem,10%,5rem);}
+.shell .portfolio-pulse .pulse-heading {padding-inline:0;}
+.shell .portfolio-pulse .pulse-heading p {line-height:1.5;font-size:.875rem;}
+.pulse-track {position:relative;display:flex;gap:clamp(.7rem,1.5vw,1.1rem);overflow-x:auto;min-width:0;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;scrollbar-width:none;list-style:none;padding:0;margin:0;}
+.pulse-track::-webkit-scrollbar {display:none;}
+.pulse-slide {position:relative;display:flex;min-width:0;flex:0 0 calc(100% - var(--peek));scroll-snap-align:start;scroll-snap-stop:always;}
+.pulse-slide:last-child {margin-inline-end:var(--peek);}
+.shell[data-theme] .portfolio-pulse .pulse-card {
+  --pulse-ink:#202623;--pulse-muted:#4b544d;--pulse-paper:#fef9c3;--pulse-tone:#fef08a;--pulse-silver:#e5e7eb;
+  background:linear-gradient(125deg,var(--pulse-paper),var(--pulse-tone) 43%,var(--pulse-silver));
+  width:100%;min-width:0;min-height:clamp(16rem,24vw,22rem);
+  border:0;border-radius:clamp(1rem,2vw,1.6rem);padding:clamp(1.2rem,3.2vw,2.8rem);
+  display:flex;flex-direction:column;justify-content:center;align-items:stretch;
+  box-shadow:none;color:var(--pulse-ink);
+}
+.shell .portfolio-pulse .pulse-slide:nth-child(4n+2) .pulse-card {--pulse-paper:#f8f6df;--pulse-tone:#e5e7eb;--pulse-silver:#d1d5db;}
+.shell .portfolio-pulse .pulse-slide:nth-child(4n+3) .pulse-card {--pulse-paper:#eef2e9;--pulse-tone:#e5e7eb;--pulse-silver:#d1d5db;}
+.shell .portfolio-pulse .pulse-slide:nth-child(4n+4) .pulse-card {--pulse-paper:#e5e7eb;--pulse-tone:#f0efdc;--pulse-silver:#fef9c3;}
+.shell .portfolio-pulse .pulse-card .pulse-caption {display:flex;align-items:center;margin-bottom:clamp(.65rem,1.6vw,1.35rem);}
+.shell .portfolio-pulse .pulse-card h3 {margin:0;font:550 clamp(1.55rem,3.2vw,3.25rem)/1.04 var(--type-work);letter-spacing:-.06em;overflow-wrap:break-word;}
+.shell .portfolio-pulse .pulse-card p {margin:.5rem 0 1rem;font-size:.875rem;line-height:1.45;}
+.shell .portfolio-pulse .pulse-label {color:var(--pulse-muted);}
+.shell .portfolio-pulse .pulse-label::before {width:1.5rem;height:1px;background:currentColor;border:0;border-radius:0;vertical-align:middle;}
+.shell .portfolio-pulse .pulse-number {font-weight:550;line-height:1.12;letter-spacing:-.043em;font-size:clamp(1.75rem,3vw,3.15rem);}
+.shell .portfolio-pulse .pulse-card .pulse-link {margin-top:1rem;padding:0;min-height:44px;background:transparent;border-radius:0;border-top:1px solid #49594d55;color:var(--pulse-ink);}
+.shell .portfolio-pulse .pulse-card .pulse-rows li {border-color:#49594d55;}
+.shell .portfolio-pulse .pulse-card .pulse-rows a {color:var(--pulse-ink);text-underline-offset:.2em;}
+.shell .portfolio-pulse .pulse-card .positive {color:#11613a;}
+.shell .portfolio-pulse .pulse-card .negative {color:#923e39;}
+.pulse-controls {display:flex;gap:.6rem;align-items:center;justify-content:space-between;margin-top:.45rem;min-width:0;}
+.pulse-arrows {display:flex;gap:4px;}
+.shell .pulse-arrows button {border:1px solid var(--workspace-line);color:var(--ink);border-radius:100%;width:44px;height:44px;padding:10px;background:transparent;display:grid;place-items:center;}
+.pulse-arrows button:disabled {opacity:.4;}
+.pulse-arrows svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.55;}
+.pulse-track:focus-visible,.pulse-arrows button:focus-visible {outline:2px solid currentColor;outline-offset:-3px;}
+@media(min-width:651px) and (max-width:850px){
+  .shell[data-theme] .layout:not(.instrument-sheet) .workspace-heading h1 {font-size:clamp(max(54px,3.375rem),7.8vw,max(70px,4.375rem));}
+}
+@media(max-width:650px){
+  .shell[data-theme] .layout:not(.instrument-sheet) .workspace-heading h1 {font-size:clamp(max(42px,2.625rem),10.5vw,max(66px,4.125rem));}
+  .shell .portfolio-pulse .pulse-controls {justify-content:center;}
+  .portfolio-pulse :is(.pulse-arrows,.pulse-index) {display:none;}
+  .shell .portfolio-pulse .pulse-pages {width:100%;min-width:0;}
+  .shell .portfolio-pulse .pulse-pages button {min-width:0;flex:0 1 36px;}
+  .shell .workspace-main .portfolio-pulse {margin-block-end:1.6rem;}
+}
+@media(min-width:651px) and (max-width:1220px) {
+  .portfolio-pulse .pulse-controls {flex-wrap:wrap;justify-content:center;}
+  .portfolio-pulse .pulse-index {display:none;}
+}
+@media(prefers-reduced-motion:reduce){.pulse-track{scroll-behavior:auto;}}
+.shell .workspace-heading-body {max-inline-size:100%;}
