@@ -18,31 +18,25 @@
   touch-action:pan-y;
 }
 .workflow-card {
-  --fan-ink:#192744;
-  --fan-color:
-    radial-gradient(ellipse at 86% 9%,#5fa9ec 0%,transparent 63%),
-    linear-gradient(135deg,#d9f6f7 0%,#b4d8ff 53%,#6184e4 115%);
-  --fan-art:linear-gradient(145deg,#fff,#b5ddff);
+  --fan-ink:#21251f;
+  --fan-color:linear-gradient(143deg,#f8f6df 0%,#e5e7eb 54%,#d1d5db 100%);
+  --fan-art:linear-gradient(145deg,#fff,#e3e7de);
   position:absolute; inset-inline-start:50%; top:13px;
   translate:-50% 0; transform-origin:50% 83%;
   width:var(--fan-card); aspect-ratio:1.04; border-radius:27px;
-  text-align:start; color:var(--fan-ink); background:var(--fan-color),#c8dff8;
-  border:1px solid #fff9; box-shadow:0 10px 20px #15102a37,inset 0 1px 0 #fffb;
+  text-align:start; color:var(--fan-ink); background:var(--fan-color),#e5e7eb;
+  border:1px solid #fff9; box-shadow:0 10px 20px #24271e32,inset 0 1px 0 #fffb;
   transition:transform 240ms cubic-bezier(.28,.65,.25,1),box-shadow 240ms ease;
 }
 .workflow-card[data-workflow="analytics"] {
-  --fan-ink:#271b46;
-  --fan-color:
-    radial-gradient(ellipse at 82% 8%,#ad73eb 0%,transparent 67%),
-    linear-gradient(135deg,#f9dcf9 0%,#e0c3f6 55%,#a1a1f7 118%);
-  --fan-art:linear-gradient(145deg,#fff,#edc9ff);
+  --fan-ink:#21251f;
+  --fan-color:linear-gradient(122deg,#e5e7eb 0%,#f0efdc 47%,#fef9c3 100%);
+  --fan-art:linear-gradient(145deg,#fff,#f8f3d9);
 }
 .workflow-card[data-workflow="orders"] {
-  --fan-ink:#3b2013;
-  --fan-color:
-    radial-gradient(ellipse at 78% 6%,#ffa266 0%,transparent 64%),
-    linear-gradient(135deg,#fff1ce 0%,#ffd1a7 54%,#ed8791 117%);
-  --fan-art:linear-gradient(145deg,#fff,#ffdabc);
+  --fan-ink:#21251f;
+  --fan-color:linear-gradient(125deg,#fef9c3 0%,#fef08a 43%,#e5e7eb 100%);
+  --fan-art:linear-gradient(145deg,#fff,#f7edb4);
 }
 .workflow-card[data-position="0"] { z-index:3; transform:translateX(0) rotate(0); }
 .workflow-card[data-position="1"] { z-index:2; transform:translateX(42%) translateY(11px) rotate(12deg) scale(.93); }
@@ -59,7 +53,7 @@
 .workflow-symbol {
   align-self:center; display:grid; place-items:center;
   width:28%; aspect-ratio:1; border-radius:29%; margin:0 auto auto;
-  background:var(--fan-art); box-shadow:0 9px 22px #17254924;
+  background:var(--fan-art); box-shadow:0 9px 22px #353a3024;
   transform:rotate(-8deg);
 }
 .workflow-symbol .lab-nav-icon {
