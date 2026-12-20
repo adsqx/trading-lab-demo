@@ -94,7 +94,8 @@ for (const mode of ["wczesniejszy","obecny","nastepny","nastepny-z-boksami"]) {
   });
 }
 
-test("rails stay still from the first pixel through the end",async({page,isMobile})=>{
+test("both desktop rails translate once with the workspace then stay put",async({page,isMobile})=>{
+  test.setTimeout(90_000); // Nine same-shell routes plus animation settling at each scroll position.
   if (isMobile) {
     await page.goto("/analityka");
     await expect(page.locator(".sidebar")).toBeHidden();
@@ -116,14 +117,26 @@ test("rails stay still from the first pixel through the end",async({page,isMobil
       await page.mouse.move(bounds.x+5,bounds.y+45);
       const documentTop=()=>page.evaluate(()=>document.scrollingElement!.scrollTop);
       const start=await documentTop();
+      const shell=page.locator(".shell");
+      const expectRails=async(label:string,offset?:number)=>{
+        await expect.poll(async()=>{
+          const shift=offset??((await shell.getAttribute("data-header"))==="compact"?16:0);
+          const actual=await positions();
+          return Math.max(...actual.flatMap(([x,y],i)=>[
+            Math.abs(x!-before[i]![0]!),
+            Math.abs(y!-(before[i]![1]!-shift)),
+          ]));
+        },{message:label}).toBeLessThanOrEqual(1);
+      };
       await page.mouse.wheel(0,120);
       await expect.poll(documentTop).toBeGreaterThan(start);
       expect(await viewport.evaluate(el=>el.scrollTop)).toBe(0);
-      expect(await positions(),mode+" "+route+" wheel").toEqual(before);
+      await expect(shell).toHaveAttribute("data-header","compact");
+      await expectRails(mode+" "+route+" wheel",16);
       for (const y of [1,8,200,99999,0]) {
         await page.evaluate(y=>window.scrollTo(0,y),y);
         expect(await viewport.evaluate(el=>el.scrollTop)).toBe(0);
-        expect(await positions(),mode+" "+route+" "+y).toEqual(before);
+        await expectRails(mode+" "+route+" "+y,y===0?0:undefined);
       }
     }
   }

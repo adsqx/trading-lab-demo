@@ -53,7 +53,6 @@ export function PageOutlet(props: {
   return (
     <>
       <Show when={s.route.kind() === "home"}>
-        <DashboardAccount summary={props.account.summary} href={href} open={open}/>
         <MarketPulse
           symbols={model.symbols}
           favorites={model.popular}
@@ -68,6 +67,7 @@ export function PageOutlet(props: {
           }}
           open={open}
         />
+        <DashboardAccount summary={props.account.summary} href={href} open={open}/>
         <DashboardInsights cards={insights} href={href} open={open}/>
       </Show>
       <Show when={s.route.kind() === "markets"}>
