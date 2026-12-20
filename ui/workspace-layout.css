@@ -21,6 +21,7 @@
   position:relative;display:flex;flex:1 1 0;min-height:0;min-width:0;
   width:100%;margin:0 auto;
 }
+.workspace-frame-lip {display:none;}
 .shell .layout.workspace-panel {
   background:var(--workspace-surface);margin:0;width:100%;max-width:none;min-height:0;
   overflow:clip;box-shadow:none;
@@ -61,9 +62,24 @@
     --workspace-left:clamp(184px,20.5vw,296px);
     --workspace-gutter:clamp(12px,1.15vw,20px);
     --workspace-panel-edge:1px;
+    --workspace-frame-rise:16px;
+    --workspace-frame-shift:0px;
+    --workspace-frame-motion:180ms;
+    --workspace-canvas-width:calc(100% + 2 * var(--workspace-gutter));
+    --workspace-canvas-offset:calc(-1 * var(--workspace-gutter));
     height:auto;overflow:visible;
   }
+  /* Share the stationary page canvas with the lip's corner/top cut-outs. */
+  .shell[data-theme][data-ui-layout][data-route] {background-attachment:fixed;}
   .shell[data-layout-surface="edge-to-edge"] {--workspace-panel-edge:0px;}
+  .shell[data-desktop-width=full],.shell[data-layout-surface="edge-to-edge"] {
+    --workspace-canvas-width:100%;
+    --workspace-canvas-offset:0px;
+  }
+  .shell[data-header=compact] {--workspace-frame-shift:calc(-1 * var(--workspace-frame-rise));}
+  @media (prefers-reduced-motion:reduce) {
+    .shell {--workspace-frame-motion:0ms;}
+  }
   .shell[data-left-rail=icons] {--workspace-left:76px;}
   .shell[data-theme][data-ui-layout] > .topbar {height:var(--workspace-topbar-height);flex:none;}
   .shell .workspace-page-frame {
@@ -72,23 +88,55 @@
   }
   .shell[data-desktop-width=full] .workspace-page-frame,
   .shell[data-layout-surface="edge-to-edge"] .workspace-page-frame {width:100%;}
-  .shell[data-layout-surface="edge-to-edge"] .workspace-panel {
-    border:0;border-radius:0;
-  }
   .shell .layout.workspace-panel {
     display:grid;grid-template-columns:var(--workspace-left) minmax(0,1fr);
     grid-template-rows:auto;align-items:stretch;gap:0;
-    padding:0;border:var(--workspace-panel-edge) solid var(--workspace-line);border-bottom:0;
-    border-radius:var(--workspace-corner) var(--workspace-corner) 0 0;
+    /* Reserve the travel in paint, not in the live content/scroll geometry.
+       Padding retains the former 1px alignment gutter without a border. */
+    margin-block-start:calc(-1 * var(--workspace-frame-rise));
+    padding:calc(var(--workspace-frame-rise) + var(--workspace-panel-edge)) var(--workspace-panel-edge) 0;
+    border:0;border-radius:0;
+    /* Lift the whole workspace once, including both sticky rails. Sticky
+       offsets and the document scroll geometry stay in their layout space. */
+    transform:translate3d(0,var(--workspace-frame-shift),0);
+    transition:transform var(--workspace-frame-motion) ease-out;
   }
-  /* Grid paints the full rail; the actual navigation is viewport-sized. */
+  /* The only rounded surface edge is the board's viewport cut-out.
+     Its upper mask and corners use one paint layer so they cannot split. */
+  .shell .workspace-frame-lip {
+    display:block;grid-area:1 / 1 / 2 / -1;align-self:start;
+    position:sticky;top:calc(var(--workspace-topbar-height) + var(--workspace-panel-edge));
+    block-size:0;z-index:25;pointer-events:none;
+  }
+  .workspace-frame-lip::before,.workspace-frame-lip > span {
+    position:absolute;inset-inline:calc(-1 * var(--workspace-panel-edge));
+  }
+  .workspace-frame-lip::before {
+    content:"";inset-block-end:var(--workspace-panel-edge);
+    block-size:var(--workspace-topbar-height);pointer-events:auto;
+  }
+  .workspace-frame-lip > span {
+    --lip-circle:calc(var(--workspace-corner) - .5px);
+    inset-block-end:calc(var(--workspace-panel-edge) - var(--workspace-corner));
+    block-size:calc(var(--workspace-topbar-height) + var(--workspace-corner));
+    background:var(--ground) no-repeat var(--background);
+    background-size:var(--workspace-canvas-width) 100dvh;
+    /* Compensate for the translate so the exposed canvas stays continuous. */
+    background-position:var(--workspace-canvas-offset) calc(-1 * var(--workspace-frame-shift));
+    transition:background-position-y var(--workspace-frame-motion) ease-out;
+    mask:
+      linear-gradient(black,black) top / 100% var(--workspace-topbar-height) no-repeat,
+      radial-gradient(circle at bottom right,transparent var(--lip-circle),black calc(var(--lip-circle) + 1px)) left bottom / var(--workspace-corner) var(--workspace-corner) no-repeat,
+      radial-gradient(circle at bottom left,transparent var(--lip-circle),black calc(var(--lip-circle) + 1px)) right bottom / var(--workspace-corner) var(--workspace-corner) no-repeat;
+  }
   .shell .workspace-panel::before {
     content:"";grid-area:1 / 1;pointer-events:none;
-    background:#191919;border-inline-end:1px solid #303030;
+    margin-block-start:calc(-1 * (var(--workspace-frame-rise) + var(--workspace-panel-edge)));
+    margin-inline-start:calc(-1 * var(--workspace-panel-edge));
+    background:#191919;
   }
   .shell[data-theme=light] .workspace-panel::before {
     background:#d6d6d6 linear-gradient(134deg,#dedede,#d6d6d6 54%) 0 0 / 100% min(520px,100%) no-repeat;
-    border-inline-end-color:#bdbdbd;
   }
   .shell .workspace-panel > .workspace-left-rail {
     grid-area:1 / 1;position:sticky;align-self:start;
