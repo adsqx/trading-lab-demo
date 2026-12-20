@@ -69,7 +69,6 @@
   .shell .portfolio-pulse .pulse-controls {justify-content:center;}
   .portfolio-pulse :is(.pulse-arrows,.pulse-index) {display:none;}
   .shell .portfolio-pulse .pulse-pages {width:100%;min-width:0;}
-  .shell .portfolio-pulse .pulse-pages button {min-width:0;flex:0 1 36px;}
   .shell .workspace-main .portfolio-pulse {margin-block-end:1.6rem;}
 }
 @media(min-width:651px) and (max-width:1220px) {

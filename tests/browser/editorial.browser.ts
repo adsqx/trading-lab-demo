@@ -371,7 +371,7 @@ test("uses portfolio typography and a native slide rail without replacing simula
     await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
     await pressed(1);
   }
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(await page.evaluate(()=>document.documentElement.clientWidth));
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(()=>document.documentElement.clientWidth));
   const nav=page.locator(isMobile?".phone-nav":".workspace-left-rail");
   await nav.locator('a[href^="/analityka"]').first().click();
   await expect(heading).toHaveText("Analityka");
