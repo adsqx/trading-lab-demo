@@ -50,7 +50,7 @@ test("keeps the existing market cards and adds native snap shortcuts", async({pa
   expect(errors).toEqual([]);
 });
 
-test("compaction keeps search and theme controls and desktop rails stay put", async({page,isMobile})=>{
+test("compaction keeps controls and moves the whole workspace once", async({page,isMobile})=>{
   await page.goto("/analityka");
   const rail=page.locator(".workspace-left-rail");
   const bar=page.locator(isMobile ? ".mobile-topbar" : ".topbar");
@@ -68,7 +68,7 @@ test("compaction keeps search and theme controls and desktop rails stay put", as
   }
   await expect(page.locator(".shell")).toHaveAttribute("data-header","compact");
   await expect.poll(paintHeight).toBeLessThan(before-12);
-  if (!isMobile) expect((await rail.boundingBox())?.y).toBe(sticky?.y);
+  if (!isMobile) expect((await rail.boundingBox())?.y).toBeCloseTo(sticky!.y-16,0);
   const search=bar.getByRole(isMobile?"button":"combobox",{name:"Wyszukaj instrument"});
   await expect(search).toBeVisible();
   await bar.getByRole("button",{name:"Przełącz motyw"}).click();
@@ -119,14 +119,15 @@ test("the header eases both directions and keeps desktop scroll geometry fixed",
     const panel=document.querySelector<HTMLElement>(".workspace-panel")!;
     const viewport=document.querySelector<HTMLElement>(".workspace-scroll")!;
     const control=bar.querySelector<HTMLElement>(phone?".mobile-theme":".top-actions button")!;
-    const rail=document.querySelector<HTMLElement>(".workspace-left-rail")!;
+    const rails=[".workspace-left-rail",".workspace-context"].map(s=>document.querySelector<HTMLElement>(s)!);
     const rim=document.querySelector<HTMLElement>(".workspace-frame-lip")!;
     control.focus({preventScroll:true});
     const snapshot=()=>{
       return {
         box:bar.getBoundingClientRect().height,
         motion:phone?panel.getBoundingClientRect().top:control.getBoundingClientRect().y,
-        rail:rail.getBoundingClientRect().y,
+        rails:rails.map(e=>e.getBoundingClientRect().y),
+        panelShift:new DOMMatrixReadOnly(getComputedStyle(panel).transform==="none"?"":getComputedStyle(panel).transform).m42,
         rim:rim.querySelector("span")!.getBoundingClientRect().bottom,
         center:panel.querySelector(".workspace-main")!.getBoundingClientRect().top+(phone?0:window.scrollY),
         layoutHeight:panel.offsetHeight,
@@ -152,13 +153,18 @@ test("the header eases both directions and keeps desktop scroll geometry fixed",
   expect(up.at(-1)!.box).toBe(open.box);
   for(const series of frames){
     const intermediate=series.filter(f=>f.motion>close.motion+.2&&f.motion<open.motion-.2);
-    expect(intermediate.length).toBeGreaterThan(2);
+    // Sample a real intermediate frame in each direction without relying on the test runner's frame rate.
+    expect(intermediate.length).toBeGreaterThan(0);
     expect(series.every(f=>f.focus&&f.scroll===0)).toBe(true);
     if(!isMobile){
-      expect(series.every(f=>f.rail===open.rail&&f.layoutHeight===open.layoutHeight)).toBe(true);
+      expect(series.every(f=>f.layoutHeight===open.layoutHeight)).toBe(true);
       for(const f of series){
         expect(Math.abs(open.rim-f.rim-2*(open.motion-f.motion))).toBeLessThan(.3);
-        expect(Math.abs(open.center-f.center-(open.rim-f.rim))).toBeLessThan(.3);
+        expect(Math.abs(f.rim-open.rim-f.panelShift)).toBeLessThan(.3);
+        expect(Math.abs(f.center-open.center-f.panelShift)).toBeLessThan(.3);
+        for (const [i,y] of f.rails.entries()) {
+          expect(Math.abs(y-open.rails[i]-f.panelShift)).toBeLessThan(.3);
+        }
       }
     }
   }
@@ -251,6 +257,8 @@ test("the upper toolbar is transparent, not the controls, dock or full-screen se
     await expect(shell).toHaveAttribute("data-header","expanded");
     await clear();
     const rail=page.locator(".workspace-left-rail");
+    const shift=()=>page.locator(".workspace-panel").evaluate(e=>new DOMMatrixReadOnly(getComputedStyle(e).transform).m42);
+    if (!isMobile) await expect.poll(shift).toBe(0);
     const start=isMobile?null:await rail.boundingBox();
     await top(180);
     await expect(shell).toHaveAttribute("data-header","compact");
@@ -267,7 +275,8 @@ test("the upper toolbar is transparent, not the controls, dock or full-screen se
       expect(await dock.boundingBox()).toEqual(before);
       await clear();
     }else{
-      expect(await rail.boundingBox()).toEqual(start);
+      await expect.poll(shift).toBe(-16);
+      expect(await rail.boundingBox()).toEqual({...start!,y:start!.y-16});
     }
   }
 });

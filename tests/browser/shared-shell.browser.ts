@@ -111,7 +111,7 @@ test("the rounded desktop rim remains visible through real native scrolling",asy
       title:box(".workspace-heading")[1], radius:frame.borderTopLeftRadius,
       outline:frame.borderTopColor, strokes:[frame.borderTopWidth,frame.borderRightWidth,frame.boxShadow,frame.outlineStyle],
       cutouts:getComputedStyle(lip.querySelector("span")!).maskImage, cap:cap.backgroundColor,
-      lipShift:lip.querySelector("span")!.getBoundingClientRect().bottom-lip.getBoundingClientRect().top,
+      panelShift:new DOMMatrixReadOnly(frame.transform).m42,
       layoutHeight:panel.offsetHeight,
     };
   });
@@ -127,17 +127,25 @@ test("the rounded desktop rim remains visible through real native scrolling",asy
     const after=await read();
     expect(after.top).toBe(after.bodyScroll);
     expect(after.inner).toBe(0);
-    expect(after.lip).toEqual(start.lip);
-    expect(after.left).toEqual(start.left);
-    expect(after.right).toEqual(start.right);
-    expect(Math.abs(after.title-(start.title-after.top+after.lipShift-start.lipShift))).toBeLessThan(.25);
+    for (const rail of ["lip","left","right"] as const) {
+      expect(after[rail][0]).toBe(start[rail][0]);
+      expect(after[rail][2]).toBe(start[rail][2]);
+      expect(Math.abs(after[rail][1]-start[rail][1]-after.panelShift)).toBeLessThan(.25);
+    }
+    expect(Math.abs(after.title-(start.title-after.top+after.panelShift))).toBeLessThan(.25);
     expect(after.layoutHeight).toBe(start.layoutHeight);
-    expect(after.panelY).toBeCloseTo(start.panelY-after.top,0);
+    expect(after.panelY).toBeCloseTo(start.panelY-after.top+after.panelShift,0);
     expect(after.outline).toBe(start.outline);
   }
   await expect.poll(async()=>(await nav.boundingBox())!.height).toBe(72);
   await page.mouse.wheel(0,290);
   await expect.poll(async()=>(await nav.boundingBox())!.height).toBe(56);
+  const compact = await read();
+  expect(compact.panelShift).toBe(-16);
+  await page.mouse.wheel(0,200);
+  await expect.poll(async()=>(await read()).top).toBeGreaterThan(compact.top);
+  const deeper = await read();
+  for (const rail of ["lip","left","right"] as const) expect(deeper[rail]).toEqual(compact[rail]);
   await nav.getByRole("combobox").evaluate(el=>el.focus({preventScroll:true}));
   await expect(nav.getByRole("combobox")).toBeFocused();
   expect((await read()).top).toBeGreaterThan(20);

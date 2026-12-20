@@ -96,6 +96,10 @@
     margin-block-start:calc(-1 * var(--workspace-frame-rise));
     padding:calc(var(--workspace-frame-rise) + var(--workspace-panel-edge)) var(--workspace-panel-edge) 0;
     border:0;border-radius:0;
+    /* Lift the whole workspace once, including both sticky rails. Sticky
+       offsets and the document scroll geometry stay in their layout space. */
+    transform:translate3d(0,var(--workspace-frame-shift),0);
+    transition:transform var(--workspace-frame-motion) ease-out;
   }
   /* The only rounded surface edge is the board's viewport cut-out.
      Its upper mask and corners use one paint layer so they cannot split. */
@@ -106,8 +110,6 @@
   }
   .workspace-frame-lip::before,.workspace-frame-lip > span {
     position:absolute;inset-inline:calc(-1 * var(--workspace-panel-edge));
-    transform:translate3d(0,var(--workspace-frame-shift),0);
-    transition:transform var(--workspace-frame-motion) ease-out;
   }
   .workspace-frame-lip::before {
     content:"";inset-block-end:var(--workspace-panel-edge);
@@ -121,16 +123,11 @@
     background-size:var(--workspace-canvas-width) 100dvh;
     /* Compensate for the translate so the exposed canvas stays continuous. */
     background-position:var(--workspace-canvas-offset) calc(-1 * var(--workspace-frame-shift));
-    transition:transform var(--workspace-frame-motion) ease-out,background-position-y var(--workspace-frame-motion) ease-out;
+    transition:background-position-y var(--workspace-frame-motion) ease-out;
     mask:
       linear-gradient(black,black) top / 100% var(--workspace-topbar-height) no-repeat,
       radial-gradient(circle at bottom right,transparent var(--lip-circle),black calc(var(--lip-circle) + 1px)) left bottom / var(--workspace-corner) var(--workspace-corner) no-repeat,
       radial-gradient(circle at bottom left,transparent var(--lip-circle),black calc(var(--lip-circle) + 1px)) right bottom / var(--workspace-corner) var(--workspace-corner) no-repeat;
-  }
-  /* Move the board and its centre widgets together, never the pinned rails. */
-  .shell .workspace-grid > :is(.workspace-heading,.workspace-main) {
-    transform:translate3d(0,var(--workspace-frame-shift),0);
-    transition:transform var(--workspace-frame-motion) ease-out;
   }
   .shell .workspace-panel::before {
     content:"";grid-area:1 / 1;pointer-events:none;
