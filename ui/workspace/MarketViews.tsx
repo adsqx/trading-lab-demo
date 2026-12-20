@@ -1,5 +1,6 @@
 import { For, Show } from "solid-js";
 import { createMarketWindow } from "./market-window";
+import { createExperimentalMarketWindow } from "./market-window-experimental";
 import { ActionLink } from "../controls";
 import { isPaperSymbol, paperIntentPath } from "../paper/intent";
 import "../paper/market-paper.css";
@@ -17,7 +18,10 @@ export function MarketDirectory(props: {
   router: WorkspaceRouter;
 }) {
   const { s, matches, search, sort } = props.model;
-  const view = createMarketWindow(() => matches().length);
+  const count = () => matches().length;
+  const experimental = new URLSearchParams(location.search).get("market-scroll") === "measured" && !matchMedia("(max-width:620px)").matches
+    ? createExperimentalMarketWindow(count) : undefined;
+  const view = experimental ?? createMarketWindow(count);
   const { href, open } = props.router;
   return (
     <section
@@ -35,7 +39,7 @@ export function MarketDirectory(props: {
           onQuery={text => { search(text); view.reset(); }}
         />
         <ul class="markets-list" aria-label="Instrumenty w symulatorze" ref={view.ref}
-          data-windowed={view.windowed() || undefined} style={{height: view.height()}}>
+          data-windowed={view.windowed() || undefined} data-measured={experimental?.measured() || undefined} style={{height: view.height()}}>
           <For each={view.indexes()}>{index => {
             const item = () => matches()[index];
             return (
