@@ -23,3 +23,5 @@ case | arm | N | p95 ms | main ms | renderer ms | renderer MiB | mounted | clip 
 ```
 
 Alternating test order and outer counters do not eliminate host noise; do not treat three samples as proof of a universal speed difference. A candidate only qualifies if it also preserves the real 120-row experience. On a clean checkout use the benchmark script per README with `ARMS=incumbent,auto OUT=lean REPEATS=3` after applying the lean patch. The `market-scroll=auto` query string only selects the benchmark's target; the lean candidate has no URL-selected renderer in the production code. Integrated benchmark checks use simulated quotes only, disable outbound writes, and do not place orders.
+
+Latest: [natural-height correction, full paired results, and release decision](natural-size.md).
