@@ -51,6 +51,7 @@ try{
       try{const t=await readFile('/proc/'+p.id+'/smaps_rollup','utf8');return Number(/^Pss:\s+(\d+)/m.exec(t)?.[1])||null;}catch{return null;}
     }));return bytes.length&&bytes.every(x=>x!=null)?bytes.reduce((a,b)=>a+b,0):null;
   };
+  const previousAssets=out.assetSHA256;
   out.assetSHA256={};
   for(const mode of designs){const root=resolve("dist/markets-measured-bench/pages/"+mode);
     const html=await readFile(root+"/index.html","utf8");
@@ -58,6 +59,7 @@ try{
     for(const [,asset] of html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g))out.assetSHA256[mode][asset]=createHash("sha256").update(await readFile(root+asset)).digest('hex');
   }
   const elapsed=(a,b)=>{const prev=new Map(count(a).map(p=>[p.id,p.cpuTime]));return count(b).reduce((sum,p)=>sum+(prev.has(p.id)?p.cpuTime-prev.get(p.id):0),0)*1000;};
+  if(previousAssets)assert.deepEqual(out.assetSHA256,previousAssets,"cannot mix two builds");
   for(let i=0;i<Number(process.env.REPEATS??3);i++)for(const test of cases)for(const mode of (i%2?[...designs].reverse():designs)){
     const {count:n,phone,variable,key}=test;
     if(out.results.some(r=>r.i===i&&r.key===key&&r.mode===mode))continue;console.log("start",mode,key,i+1);
@@ -209,5 +211,7 @@ try{
   await browser?.close();
   for(const [server] of servers.values())await new Promise(r=>server.httpServer.close(r));
   await mkdir("dist/markets-measured-bench",{recursive:true});
-  await writeFile("dist/markets-measured-bench/"+(process.env.OUT??"public-large")+".json",JSON.stringify(out,null,2));
+  await writeFile("dist/markets-measured-bench/"+reportName+".json",JSON.stringify(out,null,2));
 }
+
+if(out.failures?.length)process.exitCode=1;
