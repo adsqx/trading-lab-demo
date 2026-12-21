@@ -1,4 +1,5 @@
-import { For, Show } from "solid-js";
+import { createMemo, For, Show, type Accessor } from "solid-js";
+import { marketSlots } from "./row-slots";
 import { createMarketWindow } from "./market-window";
 import { ActionLink } from "../controls";
 import { isPaperSymbol, paperIntentPath } from "../paper/intent";
@@ -16,9 +17,28 @@ export function MarketDirectory(props: {
   model: WorkspaceModel;
   router: WorkspaceRouter;
 }) {
-  const { s, matches, search, sort } = props.model;
-  const view = createMarketWindow(() => matches().length);
+  const { s, search, sort } = props.model;
+  const matches = createMemo(props.model.matches);
+  const strategy = new URLSearchParams(location.search).get("market-scroll");
+  const view = createMarketWindow(() => matches().length, strategy === "auto");
+  const pool = strategy === "pool";
+  const slots = pool ? marketSlots(view.indexes) : undefined;
   const { href, open } = props.router;
+  const renderRow = (index: Accessor<number>) => {
+    const item = () => matches()[index()];
+    return (
+      <li class="public-market-row" ref={el=>view.observe(el,index)} aria-posinset={index()+1} aria-setsize={matches().length}
+        style={{top: view.top(index())}}>
+        <a class="directory-link" href={href(marketPath(item().symbol))}
+          onFocus={() => view.pin(index())} onBlur={() => view.unpin(index())}
+          onKeyDown={event => view.navigate(event, index())}
+          onClick={event => open(event, marketPath(item().symbol))}>
+          <MarketListing item={item()} quote={quotes.get(item().symbol)}
+            samples={traces.get(item().symbol)} />
+        </a>
+      </li>
+    );
+  };
   return (
     <section
       class="markets-directory-panel"
@@ -35,22 +55,10 @@ export function MarketDirectory(props: {
           onQuery={text => { search(text); view.reset(); }}
         />
         <ul class="markets-list" aria-label="Instrumenty w symulatorze" ref={view.ref}
-          data-windowed={view.windowed() || undefined} style={{height: view.height()}}>
-          <For each={view.indexes()}>{index => {
-            const item = () => matches()[index];
-            return (
-              <li class="public-market-row" aria-posinset={index+1} aria-setsize={matches().length}
-                style={{top: view.top(index)}}>
-                <a class="directory-link" href={href(marketPath(item().symbol))}
-                  onFocus={() => view.pin(index)} onBlur={() => view.unpin(index)}
-                  onKeyDown={event => view.navigate(event, index)}
-                  onClick={event => open(event, marketPath(item().symbol))}>
-                  <MarketListing item={item()} quote={quotes.get(item().symbol)}
-                    samples={traces.get(item().symbol)} />
-                </a>
-              </li>
-            );
-          }}</For>
+          data-window-kind={strategy==="auto"?view.kind():undefined} data-windowed={view.windowed() || undefined} style={{height: view.height()}}>
+          <Show when={pool} fallback={<For each={view.indexes()}>{i => renderRow(() => i)}</For>}>
+            <For each={slots!()}>{({index}) => renderRow(index)}</For>
+          </Show>
         </ul>
         <Show when={!matches().length}>
           <p role="status" class="markets-note">

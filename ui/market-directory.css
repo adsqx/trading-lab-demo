@@ -168,8 +168,8 @@
   & .markets-list {--directory-row:71px;}
   & .markets-list[data-windowed] {
     position:relative;display:block;overflow-anchor:none;
-    & > li {position:absolute;inset-inline:0;height:var(--directory-row);}
-    & > li > a.directory-link {height:100%;min-height:0;}
+    & > li {position:absolute;inset-inline:0;min-height:var(--directory-row);}
+    & > li > a.directory-link {height:auto;min-height:calc(var(--directory-row) - 1px);}
     & > li:not([aria-posinset="1"]) {border-top:1px solid var(--directory-rule);}
     & > li .market-pair :is(strong,small) {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   }

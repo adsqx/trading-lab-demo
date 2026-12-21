@@ -1,0 +1,14 @@
+--- a/ui/market-directory.css
++++ b/ui/market-directory.css
+@@ -169,7 +169,10 @@
+   & .markets-list[data-windowed] {
+     position:relative;display:block;overflow-anchor:none;
+     & > li {position:absolute;inset-inline:0;height:var(--directory-row);}
+-    & > li > a.directory-link {height:100%;min-height:min-content;}
++    /* Use the link's natural block size instead of combining a percentage
++       height with an intrinsic minimum. The CSS pitch is only a minimum. */
++    & > li > a.directory-link {height:auto;min-height:calc(var(--directory-row) - 1px);}
++    & > li[aria-posinset="1"] > a.directory-link {min-height:var(--directory-row);}
+     & > li:not([aria-posinset="1"]) {border-top:1px solid var(--directory-rule);}
+     & > li .market-pair :is(strong,small) {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+   }
