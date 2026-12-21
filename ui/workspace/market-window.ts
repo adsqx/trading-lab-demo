@@ -1,3 +1,4 @@
+import { createFixedPitchRange } from "solid-variable-scroll-lab/fixed-pitch-range";
 import { onCleanup, onMount } from "solid-js";
 import { createSolidStore } from "@adsq/solid-signal-store";
 import { workspaceScrollOwner, workspaceVisibleBounds } from "./scroll-owner";
@@ -7,12 +8,7 @@ import { workspaceScrollOwner, workspaceVisibleBounds } from "./scroll-owner";
 export const windowThreshold = 64;
 const overscan = 7;
 
-export function rowWindow(count: number, offset: number, height: number, pitch: number) {
-  if (count <= windowThreshold) return { start: 0, end: count };
-  const page = Math.max(1, Math.ceil(height / pitch));
-  const first = Math.max(0, Math.min(count - page, Math.floor(offset / pitch)));
-  return { start: Math.max(0, first - overscan), end: Math.min(count, first + page + overscan + 1) };
-}
+export const rowWindow = createFixedPitchRange(windowThreshold, overscan);
 
 export function visibleIndexes(count: number, start: number, end: number, pinned: number) {
   if (count <= windowThreshold) return Array.from({length: count}, (_, i) => i);
