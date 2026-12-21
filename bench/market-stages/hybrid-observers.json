@@ -1,0 +1,118 @@
+[
+  {
+    "mode": "incumbent",
+    "phone": false,
+    "performance": {
+      "rowRO": {
+        "batches": 0,
+        "entries": 0,
+        "ms": 0
+      },
+      "others": {
+        "batches": 0,
+        "entries": 0,
+        "ms": 0
+      },
+      "rect": {
+        "calls": 117,
+        "row": 0,
+        "ms": 66.30000001192093
+      },
+      "wallMs": 3433.2000000029802
+    }
+  },
+  {
+    "mode": "incumbent",
+    "phone": true,
+    "performance": {
+      "rowRO": {
+        "batches": 0,
+        "entries": 0,
+        "ms": 0
+      },
+      "others": {
+        "batches": 1,
+        "entries": 1,
+        "ms": 7.200000002980232
+      },
+      "rect": {
+        "calls": 200,
+        "row": 0,
+        "ms": 3.2000000029802322
+      },
+      "wallMs": 1143.4000000059605
+    }
+  },
+  {
+    "mode": "auto",
+    "phone": false,
+    "performance": {
+      "rowRO": {
+        "batches": 39,
+        "entries": 825,
+        "ms": 11.000000029802322
+      },
+      "others": {
+        "batches": 0,
+        "entries": 0,
+        "ms": 0
+      },
+      "rect": {
+        "calls": 78,
+        "row": 0,
+        "ms": 58.60000003874302
+      },
+      "wallMs": 2477.9000000059605
+    },
+    "switching": {
+      "id": "252",
+      "bad": "250",
+      "before": 73.390625,
+      "expanded": 73.390625,
+      "restored": 73.390625,
+      "identity": true,
+      "kind": [
+        "uniform",
+        "measured",
+        "uniform"
+      ]
+    },
+    "switchingOK": true
+  },
+  {
+    "mode": "auto",
+    "phone": true,
+    "performance": {
+      "rowRO": {
+        "batches": 39,
+        "entries": 824,
+        "ms": 2.4000000208616257
+      },
+      "others": {
+        "batches": 1,
+        "entries": 1,
+        "ms": 2.300000011920929
+      },
+      "rect": {
+        "calls": 120,
+        "row": 0,
+        "ms": 2.100000023841858
+      },
+      "wallMs": 1135.2000000029802
+    },
+    "switching": {
+      "id": "253",
+      "bad": "250",
+      "before": 125.84375,
+      "expanded": 125.84375,
+      "restored": 125.84375,
+      "identity": true,
+      "kind": [
+        "uniform",
+        "measured",
+        "uniform"
+      ]
+    },
+    "switchingOK": true
+  }
+]

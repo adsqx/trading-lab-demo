@@ -1,6 +1,6 @@
 import {build,preview} from "vite";
 import {chromium} from "@playwright/test";
-import {mkdir,writeFile,readFile} from "node:fs/promises";
+import {access,mkdir,writeFile,readFile} from "node:fs/promises";
 import assert from "node:assert/strict";
 import {resolve} from "node:path";
 import {createHash} from "node:crypto";
@@ -37,7 +37,7 @@ try{
     const outDir=resolve("dist/markets-measured-bench/pages/"+mode);
     const root=mode==="incumbent"?parent:process.cwd();
     const configFile=resolve(root,"vite.config.ts");
-    if (!process.env.NO_BUILD && (!process.env.BUILD_ONLY_ARM || mode===process.env.BUILD_ONLY_ARM)) await build({root,configFile,logLevel:"error",plugins:[fixture()],build:{outDir,emptyOutDir:true}});
+    if (!process.env.NO_BUILD && (!process.env.BUILD_ONLY_ARM || mode===process.env.BUILD_ONLY_ARM || !await access(resolve(outDir,"index.html")).then(()=>true,()=>false))) await build({root,configFile,logLevel:"error",plugins:[fixture()],build:{outDir,emptyOutDir:true}});
     const previewServer=await preview({root,configFile,logLevel:"error",build:{outDir},preview:{host:"127.0.0.1",port:4270+servers.size,strictPort:true}});
     servers.set(mode,[previewServer,"http://127.0.0.1:"+(4270+servers.size)]);
   }
@@ -82,7 +82,7 @@ try{
       page.on("console",m=>{if(m.type()==="error")console.error(m.text());});
       page.on("response",r=>{if(r.status()>=400)console.error(r.status(),r.url());});
       page.setDefaultTimeout(7500);const nav=async()=>{
-        await page.goto(origin+"/rynki"+(mode==="ordered"?"?market-scroll=pool":""),{waitUntil:"domcontentloaded"});
+        await page.goto(origin+"/rynki"+(mode==="ordered"?"?market-scroll=pool":mode==="auto"?"?market-scroll=auto":""),{waitUntil:"domcontentloaded"});
         await page.waitForSelector(".public-market-row",{timeout:10000}).catch(async e=>{console.error(origin, page.url(), (await page.locator("body").textContent())?.slice(0,200),errors);throw e;});
         return page.evaluate(async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return {
           ms:performance.now(),
@@ -149,8 +149,9 @@ try{
         }
         documentTop=document.scrollingElement.scrollTop;
         workspaceTop=document.querySelector(".workspace-scroll").scrollTop;
-        return {overlap,gap,clipped,peak,ordered,documentTop,workspaceTop};
+        return {overlap,gap,clipped,peak,ordered,documentTop,workspaceTop,kind:document.querySelector(".markets-list")?.getAttribute("data-window-kind")};
       },phone);
+      if(mode==="auto" && n>240)assert.equal(integrity.kind,variable?"measured":"uniform");
       assert.equal(integrity.ordered,0);
       assert.equal(phone?integrity.documentTop:integrity.workspaceTop,0);
       assert.ok(phone?integrity.workspaceTop>0:integrity.documentTop>0);
@@ -185,7 +186,7 @@ try{
       await page.keyboard.press("PageUp");await page.waitForFunction(down=>Number(document.activeElement?.closest("li")?.getAttribute("aria-posinset"))<down,pageDown);
       await page.keyboard.press("End");await page.waitForFunction(count=>document.activeElement?.closest("li")?.getAttribute("aria-posinset")===String(count),n);
       await page.keyboard.press("Enter");await page.waitForURL(/\/rynki\/.+/);
-      await page.goBack({waitUntil:"commit"});await page.waitForURL(/\/rynki(?:\?market-scroll=(?:pool|measured))?$/);
+      await page.goBack({waitUntil:"commit"});await page.waitForURL(/\/rynki(?:\?market-scroll=(?:pool|measured|auto))?$/);
       await page.waitForFunction(href=>document.activeElement?.getAttribute("href")===href,last);
       const restored=await page.locator("a.directory-link:focus").evaluate(a=>{
         const r=a.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1;

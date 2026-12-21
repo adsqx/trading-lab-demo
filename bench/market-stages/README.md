@@ -37,3 +37,15 @@ All entries below are medians of the matched **per-visit** values in that arm; 4
 |574:m:uniform|keyed|3|33.4|1253|2250|166|20|0|
 
 The shared keyed geometry, not slot reuse, is the leading measured candidate. On the built-in 120-instrument workload it improved all three desktop frame-tail pairs while renderer CPU rose about 4%; phone CPU fell. At 574 uniform instruments renderer CPU still rose ~15% on desktop and ~11% on phone despite better frame tails and smaller renderer PSS. Do not describe this as an unconditional performance improvement or deploy without an explicit decision on that trade-off. No physical device or GPU-time equivalence is claimed.
+
+## Optional hybrid and keyboard handoff
+
+The separate opt-in `?market-scroll=auto` retains the incumbent arithmetic/buffer for >240 uniform rows. The very first observed pitch difference switches to the library's measured window; removing that difference switches back. A targeted isolated replay changed the height of a row above the viewport and restored it: after allowing the normal compact-header animation to finish, the same visible anchor node retained its exact screen Y in both profiles. Measurement did not require synchronous row rectangle reads. Over an instrumented 40-frame path the hybrid received 825/824 RO entries, in 39 batches, taking ~11.0ms desktop/~2.4ms emulated mobile inclusively. Those are callback costs, not total presentation time, and are not comparable to the independent uninstrumented trial as wall-time percentages.
+
+Three-block hybrid trial at 574 uniform desktop: 27 mounted in both, control/hybrid median p95 316.6/150.0ms, main tasks 1771/1803ms, renderer CPU 8430/7970ms. At 1,000 varying desktop: 249.9/233.4ms, 2400/2081ms and 11330/9470ms. The first hybrid report retained 3 post-timing mobile keyboard failures (one in the candidate and two in the control); its mobile aggregates cannot establish a full set of matched observations. Keep the report, including errors, rather than counting missing rows as wins. All 8 separate candidate visits with repeated rapid Home/Down passed after moving focus *after* window positioning and checking it for a bounded number of frames. This corrective check is not a new incumbent speed comparison. Physical Android/iOS has not been measured. Do not equate this GitHub application with the separately hosted read-only Futures demo.
+   
+[First hybrid paired study](hybrid-first.json.gz) · [keyboard recheck](keyboard-recheck.json.gz) · [observer and transition diagnostics](hybrid-observers.json)
+
+    ARMS=incumbent,auto OUT=auto CASES=574:d:uniform,574:m:uniform,1000:d:variable,1000:m:variable REPEATS=3 node tests/perf/directory-stages.mjs
+    ARMS=auto OUT=keyboard-check FOCUS_STRESS=1 CASES=574:m:uniform,1000:m:variable,574:d:uniform,120:m:uniform REPEATS=2 node tests/perf/directory-stages.mjs
+    node tests/perf/auto-check.mjs

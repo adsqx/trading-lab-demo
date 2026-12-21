@@ -25,7 +25,7 @@ export function visibleIndexes(count: number, start: number, end: number, pinned
 }
 
 /** Window rows against the actual scroll owner: document on desktop, workspace on phones. */
-export function createMarketWindow(count: () => number) {
+export function createMarketWindow(count: () => number, autoUniform = false) {
   let list!: HTMLUListElement;
   let panel!: HTMLElement;
   const phone = matchMedia("(max-width:620px)");
@@ -48,6 +48,14 @@ export function createMarketWindow(count: () => number) {
     if(!geom || geom.length!==n) return;
     const y=Math.max(0,rel), visible=Math.max(0,Math.min(h,rel+h));
     const a=s.start(),b=s.end();
+    // Keep the incumbent fixed-pitch window when observations prove that a
+    // large directory is uniform. The index flips out of its zero-buffer
+    // state on the first observed nonuniform pitch, preserving the anchor.
+    if(autoUniform && n>240 && geom.uniform){
+      const {start,end}=rowWindow(n,rel,h,s.pitch());
+      if(start!==a||end!==b)batch(()=>{draft.start=start;draft.end=end;});
+      return;
+    }
     if(a<b && b<=n && (a===0||geom.offset(a+1)<=y) &&
        (b===n||geom.offset(b-1)>=Math.min(geom.total,y+visible)))return;
     const [start,end]=geom.range(y,visible,Math.max(1,Math.ceil(h/s.pitch()))+8);
@@ -133,6 +141,8 @@ export function createMarketWindow(count: () => number) {
     });
   });
 
+  let cancelPendingFocus: (()=>void) | undefined;
+  onCleanup(()=>cancelPendingFocus?.());
   function navigate(event: KeyboardEvent, index: number) {
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     const page = Math.max(1, Math.floor((viewport() - 150) / s.pitch()));
@@ -143,14 +153,37 @@ export function createMarketWindow(count: () => number) {
     if (!Object.hasOwn(keys, event.key)) return;
     event.preventDefault();
     const next = Math.max(0, Math.min(count() - 1, keys[event.key]));
+    cancelPendingFocus?.();
     draft.pinned = next;
-    const link = list.querySelector<HTMLAnchorElement>('[aria-posinset="' + (next + 1) + '"] a');
-    link?.focus({preventScroll: true});
-    link?.scrollIntoView({block: "center", behavior: "instant"});
+    const target=()=>list.querySelector<HTMLAnchorElement>('[aria-posinset="' + (next + 1) + '"] a');
+    // Commit the new window first. Focusing a distant pin before the keyed
+    // renderer moves it back into the real window can lose focus to the body.
+    target()?.scrollIntoView({block:"center",behavior:"instant"});
+    update();
+    target()?.focus({preventScroll:true});
+    let raf=0,frames=0;
+    const cancel=()=>{
+      cancelAnimationFrame(raf);
+      document.removeEventListener("pointerdown",cancel,true);
+      document.removeEventListener("keydown",cancel,true);
+      if(cancelPendingFocus===cancel)cancelPendingFocus=undefined;
+    };
+    const reconcile=()=>{
+      if(!list.isConnected){cancel();return;}
+      if(document.activeElement===document.body){
+        draft.pinned=next; target()?.focus({preventScroll:true});
+      }else if(document.activeElement!==target()){cancel();return;}
+      if(++frames<3)raf=requestAnimationFrame(reconcile);else cancel();
+    };
+    cancelPendingFocus=cancel;
+    document.addEventListener("pointerdown",cancel,true);
+    document.addEventListener("keydown",cancel,true);
+    raf=requestAnimationFrame(reconcile);
   }
 
   return {
     indexes, windowed, navigate,
+    kind: () => {epoch();return autoUniform && count()>240 && geom?.uniform?"uniform":"measured";},
     observe(node:HTMLElement,index:Accessor<number>){
       mounted.set(node,index);
       createEffect(()=>{index();if(windowed()){rowSizes?.unobserve(node);rowSizes?.observe(node);}});

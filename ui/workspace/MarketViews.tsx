@@ -19,8 +19,9 @@ export function MarketDirectory(props: {
 }) {
   const { s, search, sort } = props.model;
   const matches = createMemo(props.model.matches);
-  const view = createMarketWindow(() => matches().length);
-  const pool = new URLSearchParams(location.search).get("market-scroll") === "pool";
+  const strategy = new URLSearchParams(location.search).get("market-scroll");
+  const view = createMarketWindow(() => matches().length, strategy === "auto");
+  const pool = strategy === "pool";
   const slots = pool ? marketSlots(view.indexes) : undefined;
   const { href, open } = props.router;
   const renderRow = (index: Accessor<number>) => {
@@ -54,7 +55,7 @@ export function MarketDirectory(props: {
           onQuery={text => { search(text); view.reset(); }}
         />
         <ul class="markets-list" aria-label="Instrumenty w symulatorze" ref={view.ref}
-          data-windowed={view.windowed() || undefined} style={{height: view.height()}}>
+          data-window-kind={strategy==="auto"?view.kind():undefined} data-windowed={view.windowed() || undefined} style={{height: view.height()}}>
           <Show when={pool} fallback={<For each={view.indexes()}>{i => renderRow(() => i)}</For>}>
             <For each={slots!()}>{({index}) => renderRow(index)}</For>
           </Show>
