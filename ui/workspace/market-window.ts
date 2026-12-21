@@ -1,14 +1,10 @@
-import { createFixedPitchRange } from "solid-variable-scroll-lab/fixed-pitch-range";
 import { onCleanup, onMount } from "solid-js";
 import { createSolidStore } from "@adsq/solid-signal-store";
 import { workspaceScrollOwner, workspaceVisibleBounds } from "./scroll-owner";
 
-// Keep a single 60-pair quote market native. 96 rows already exceeded
-// one 60 Hz frame in the directory benchmark.
-export const windowThreshold = 64;
-const overscan = 7;
-
-export const rowWindow = createFixedPitchRange(windowThreshold, overscan);
+// The shared ESM entry is generated from the library's fixed-pitch factory.
+import { rowWindow, windowThreshold } from "solid-variable-scroll-lab/fixed-pitch-range/default";
+export { rowWindow, windowThreshold };
 
 export function visibleIndexes(count: number, start: number, end: number, pinned: number) {
   if (count <= windowThreshold) return Array.from({length: count}, (_, i) => i);
