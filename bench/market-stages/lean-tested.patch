@@ -1,0 +1,131 @@
+--- a/package.json
++++ b/package.json
+@@ -22,7 +22,7 @@
+     "@fontsource-variable/inter": "5.3.2",
+     "@fontsource/rajdhani": "5.3.1",
+     "solid-js": "1.9.21",
+-    "solid-variable-scroll-lab": "https://codeload.github.com/adsqx/solid-virtual-scroll/tar.gz/180c39857f56c360676c036c152b1bbf50d53b4a"
++    "solid-variable-scroll-lab": "https://codeload.github.com/adsqx/solid-virtual-scroll/tar.gz/c72482fdd16d6fa76d30889051646407e31607dc"
+   },
+   "devDependencies": {
+     "@playwright/test": "1.66.0",
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -15,7 +15,7 @@
+         "@fontsource-variable/inter": "5.3.2",
+         "@fontsource/rajdhani": "5.3.1",
+         "solid-js": "1.9.21",
+-        "solid-variable-scroll-lab": "https://codeload.github.com/adsqx/solid-virtual-scroll/tar.gz/180c39857f56c360676c036c152b1bbf50d53b4a"
++        "solid-variable-scroll-lab": "https://codeload.github.com/adsqx/solid-virtual-scroll/tar.gz/c72482fdd16d6fa76d30889051646407e31607dc"
+       },
+       "devDependencies": {
+         "@playwright/test": "1.66.0",
+@@ -1943,8 +1943,8 @@
+     },
+     "node_modules/solid-variable-scroll-lab": {
+       "version": "0.1.0",
+-      "resolved": "https://codeload.github.com/adsqx/solid-virtual-scroll/tar.gz/180c39857f56c360676c036c152b1bbf50d53b4a",
+-      "integrity": "sha512-Eotrzz5nqngsL9zsBpxKd6htm9a4aOkKdTzalpWbigPGOFlRn5u9zQ3bgwHvRRrMB/avI4/EOejIh9nevFu1yg==",
++      "resolved": "https://codeload.github.com/adsqx/solid-virtual-scroll/tar.gz/c72482fdd16d6fa76d30889051646407e31607dc",
++      "integrity": "sha512-rwAZ4IsmaRNppIlaLtph/T0P4P87c4sHpWI/GT+Evgd0/reCFmustQbcaeMc7FErOPj9vFPYUu8Zu8s0RukcdQ==",
+       "peerDependencies": {
+         "solid-js": "^1.9.0"
+       }
+--- a/ui/workspace/MarketViews.tsx
++++ b/ui/workspace/MarketViews.tsx
+@@ -1,5 +1,4 @@
+ import { createMemo, For, Show, type Accessor } from "solid-js";
+-import { marketSlots } from "./row-slots";
+ import { createMarketWindow } from "./market-window";
+ import { ActionLink } from "../controls";
+ import { isPaperSymbol, paperIntentPath } from "../paper/intent";
+@@ -19,17 +18,14 @@
+ }) {
+   const { s, search, sort } = props.model;
+   const matches = createMemo(props.model.matches);
+-  const strategy = new URLSearchParams(location.search).get("market-scroll");
+-  const view = createMarketWindow(() => matches().length, strategy === "auto");
+-  const pool = strategy === "pool";
+-  const slots = pool ? marketSlots(view.indexes) : undefined;
++  const view = createMarketWindow(() => matches().length, true);
+   const { href, open } = props.router;
+   const renderRow = (index: Accessor<number>) => {
+     const item = () => matches()[index()];
+     return (
+-      <li class="public-market-row" ref={el=>view.observe(el,index)} aria-posinset={index()+1} aria-setsize={matches().length}
+-        style={{top: view.top(index())}}>
+-        <a class="directory-link" href={href(marketPath(item().symbol))}
++      <li class="public-market-row" aria-posinset={index()+1} aria-setsize={matches().length}
++        style={{top: view.top(index()),height:view.rowHeight(index())}}>
++        <a class="directory-link" ref={el=>view.observe(el,index)} href={href(marketPath(item().symbol))}
+           onFocus={() => view.pin(index())} onBlur={() => view.unpin(index())}
+           onKeyDown={event => view.navigate(event, index())}
+           onClick={event => open(event, marketPath(item().symbol))}>
+@@ -55,10 +51,8 @@
+           onQuery={text => { search(text); view.reset(); }}
+         />
+         <ul class="markets-list" aria-label="Instrumenty w symulatorze" ref={view.ref}
+-          data-window-kind={strategy==="auto"?view.kind():undefined} data-windowed={view.windowed() || undefined} style={{height: view.height()}}>
+-          <Show when={pool} fallback={<For each={view.indexes()}>{i => renderRow(() => i)}</For>}>
+-            <For each={slots!()}>{({index}) => renderRow(index)}</For>
+-          </Show>
++          data-window-kind={view.kind()} data-windowed={view.windowed() || undefined} style={{height: view.height()}}>
++          <For each={view.indexes()}>{i => renderRow(() => i)}</For>
+         </ul>
+         <Show when={!matches().length}>
+           <p role="status" class="markets-note">
+--- a/ui/workspace/market-window.ts
++++ b/ui/workspace/market-window.ts
+@@ -1,4 +1,4 @@
+-import { batch, createEffect, createSignal, onCleanup, onMount, type Accessor } from "solid-js";
++import { batch, createSignal, onCleanup, onMount, type Accessor } from "solid-js";
+ import { NativeWindow } from "solid-variable-scroll-lab/native-window";
+ import { createSolidStore } from "@adsq/solid-signal-store";
+ import { workspaceScrollOwner, workspaceVisibleBounds } from "./scroll-owner";
+@@ -51,7 +51,7 @@
+     // Keep the incumbent fixed-pitch window when observations prove that a
+     // large directory is uniform. The index flips out of its zero-buffer
+     // state on the first observed nonuniform pitch, preserving the anchor.
+-    if(autoUniform && n>240 && geom.uniform){
++    if(autoUniform && geom.uniform){
+       const {start,end}=rowWindow(n,rel,h,s.pitch());
+       if(start!==a||end!==b)batch(()=>{draft.start=start;draft.end=end;});
+       return;
+@@ -102,7 +102,7 @@
+       for(const entry of entries){
+         const index=mounted.get(entry.target as HTMLElement)?.();
+         const h=entry.borderBoxSize?.[0]?.blockSize??entry.target.getBoundingClientRect().height;
+-        if(index!==undefined && h>0 && Math.abs(geom.height(index)-h-s.gap())>.25)changes.push([index,h+s.gap()]);
++        if(index!==undefined && h>0 && Math.abs(geom.height(index)-h-(index===0?0:1)-s.gap())>.25)changes.push([index,h+(index===0?0:1)+s.gap()]);
+       }
+       if(!changes.length)return;
+       const rel=offset(),anchor=geom.at(rel),before=geom.offset(anchor);
+@@ -183,12 +183,13 @@
+ 
+   return {
+     indexes, windowed, navigate,
+-    kind: () => {epoch();return autoUniform && count()>240 && geom?.uniform?"uniform":"measured";},
++    kind: () => {epoch();return autoUniform && geom?.uniform?"uniform":"measured";},
+     observe(node:HTMLElement,index:Accessor<number>){
+       mounted.set(node,index);
+-      createEffect(()=>{index();if(windowed()){rowSizes?.unobserve(node);rowSizes?.observe(node);}});
++      if(windowed())rowSizes?.observe(node);
+       onCleanup(()=>{mounted.delete(node);rowSizes?.unobserve(node);});
+     },
++    rowHeight(index:number){epoch();if(!geom||geom.uniform||!windowed())return undefined; const actual=geom.height(index);return Math.abs(actual-s.pitch())>.25?(actual-s.gap())+"px":undefined;},
+     ref: (node: HTMLUListElement) => { list = node; },
+     pin: (index: number) => { draft.pinned = index; },
+     unpin: (index: number) => { if (s.pinned() === index) draft.pinned = -1; },
+--- a/ui/market-directory.css
++++ b/ui/market-directory.css
+@@ -168,8 +168,8 @@
+   & .markets-list {--directory-row:71px;}
+   & .markets-list[data-windowed] {
+     position:relative;display:block;overflow-anchor:none;
+-    & > li {position:absolute;inset-inline:0;min-height:var(--directory-row);}
+-    & > li > a.directory-link {height:auto;min-height:calc(var(--directory-row) - 1px);}
++    & > li {position:absolute;inset-inline:0;height:var(--directory-row);}
++    & > li > a.directory-link {height:100%;min-height:min-content;}
+     & > li:not([aria-posinset="1"]) {border-top:1px solid var(--directory-rule);}
+     & > li .market-pair :is(strong,small) {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+   }

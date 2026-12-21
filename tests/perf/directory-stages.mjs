@@ -160,6 +160,8 @@ try{
         assert.ok(integrity.overlap<=1.5,JSON.stringify(integrity));
       }
       await page.evaluate(phone=>{const el=phone?document.querySelector(".workspace-scroll"):document.scrollingElement;el.scrollTop=el.scrollHeight;},phone);
+      const timing={heapStart:heap0.usedSize,heapEnd,pssEndKiB,i,key,phone,variable,n,mode,cold,warm,trace,durations,rendererMs:elapsed(c1,c2),integrity,keyboardPassed:false};
+      out.results.push(timing); // preserve pre-keyboard performance even if a later functional assertion fails
       const tail=page.locator(".public-market-row").last();
       await page.waitForFunction(count=>document.querySelector(".public-market-row:last-child")?.getAttribute("aria-posinset")===String(count),n);
       const last=await tail.locator("a.directory-link").getAttribute("href");
@@ -197,7 +199,7 @@ try{
       await page.locator("#public-market-search").fill("");
       await page.waitForFunction(count=>Number(document.querySelector(".directory-count small")?.textContent)===count,n);
       assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
-      out.results.push({heapStart:heap0.usedSize,heapEnd,pssEndKiB,i,key,phone,variable,n,mode,cold,warm,trace,durations,rendererMs:elapsed(c1,c2),integrity,last,restored});
+      Object.assign(timing,{last,restored,keyboardPassed:true});
       await writeFile("dist/markets-measured-bench/"+reportName+"-partial.json",JSON.stringify(out));
       console.log(mode,key,i+1,trace.intervals.length,integrity.peak,integrity.clipped);
     }catch(error){
